@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dose Box</title>
+<meta name="description" content="EMS dose calculator built on San Joaquin County ALS protocols. Works offline.">
+<meta name="theme-color" content="#C8202F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dose Box">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(fonts/barlow-400.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:500;font-display:swap;src:url(fonts/barlow-500.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(fonts/barlow-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:700;font-display:swap;src:url(fonts/barlow-700.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-700.woff2) format("woff2")}
+:root{
+  --bg:#EEF1F4; --surface:#FFFFFF; --ink:#16202B; --muted:#5B6673; --line:#D5DBE2;
+  --accent:#C8202F; --accent-ink:#FFFFFF; --warn-bg:#FFF4D6; --warn-ink:#7A5300; --field:#F6F8FA;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F151C; --surface:#18212B; --ink:#E8EDF2; --muted:#9AA6B3; --line:#2B3744;
+    --accent:#FF4D5A; --accent-ink:#1A0005; --warn-bg:#3A2E0C; --warn-ink:#FFD877; --field:#111921;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F151C; --surface:#18212B; --ink:#E8EDF2; --muted:#9AA6B3; --line:#2B3744;
+  --accent:#FF4D5A; --accent-ink:#1A0005; --warn-bg:#3A2E0C; --warn-ink:#FFD877; --field:#111921;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:17px;line-height:1.4}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none !important}
+button,a,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.wrap{max-width:720px;margin:0 auto;padding:0 16px 40px}
+
+/* Weight bar */
+.weight{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.weight-inner{max-width:720px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.weight h1{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:26px;margin:0;letter-spacing:.01em;flex:1 1 auto}
+.wt-field{display:flex;align-items:stretch;border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:var(--field)}
+.wt-field input{width:110px;border:0;background:transparent;padding:8px 12px;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:30px;font-weight:700;text-align:right}
+.wt-field input:focus{outline:none}
+.wt-field:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.unit-toggle{display:flex;border-left:2px solid var(--ink)}
+.unit-toggle button{border:0;background:transparent;padding:0 12px;font-weight:700;cursor:pointer;color:var(--muted)}
+.unit-toggle button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.conv{width:100%;font-size:14px;color:var(--muted);margin:-4px 0 0}
+
+/* Med rows */
+.list{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.filter{flex:0 0 auto}
+.filter button{padding:8px 14px}
+.sec{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:24px;font-weight:700;margin:14px 0 0;padding-left:10px;border-left:6px solid var(--c)}
+.list .sec:first-child{margin-top:0}
+.ind{list-style:none}
+.tabs{flex:0 0 auto}
+.tabs button{padding:8px 14px;white-space:nowrap}
+.age-row .wt-field{display:inline-flex}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--surface)}
+body.on-vitals .doses-only{display:none}
+.vitals{margin-top:18px}
+.age-pick label{display:block;font-weight:600;color:var(--muted);font-size:14px;margin-bottom:6px}
+.age-pick .unit-toggle button{padding:0 10px}
+.v-result{margin-top:16px;background:var(--surface);border:2px solid #E0529C;border-left-width:10px;border-radius:10px;padding:14px 16px}
+.v-result h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:28px;margin:0 0 10px}
+.v-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 14px;margin:0}
+.v-grid div{min-width:0}
+.v-grid dt{font-size:13px;font-weight:600;color:var(--muted)}
+.v-grid dd{margin:2px 0 0;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:30px;font-weight:700;line-height:1.05}
+.v-grid dd small{font-family:"Barlow",system-ui,sans-serif;font-size:13px;font-weight:600;color:var(--muted);margin-left:3px}
+.v-hypo{margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--warn-bg);color:var(--warn-ink);font-weight:600}
+.v-hypo strong{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:24px}
+.v-note{margin:10px 0 0;font-size:14px;color:var(--muted)}
+.v-h{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:24px;margin:26px 0 8px}
+.v-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.v-card{width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-left:6px solid #E0529C;border-radius:8px;padding:10px 14px;cursor:pointer;color:var(--ink)}
+.v-card[aria-pressed="true"]{border-color:var(--ink);border-left-color:#E0529C;border-width:2px 2px 2px 6px}
+.v-card .v-name{font-weight:700;font-size:18px}
+.v-card .v-age{color:var(--muted);font-size:14px;margin-left:6px;font-weight:500}
+.v-card .v-row{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px;font-size:15px}
+.v-card .v-row b{font-weight:600;color:var(--muted);font-size:13px;margin-right:3px}
+.v-card.adultish{border-left-color:#1F6FD1}
+.banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--warn-bg);color:var(--warn-ink);border-radius:10px;padding:12px 14px;margin-top:16px}
+.banner[hidden]{display:none}
+.banner p{margin:0;font-weight:600;flex:1 1 220px}
+.banner .btns{display:flex;gap:8px}
+.banner .btn{padding:8px 12px;border-color:currentColor;color:inherit}
+.banner .btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin-top:8px}
+.meta a{color:inherit}
+.linkbtn{background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}
+.install{text-align:left}
+.install-icon{display:block;border-radius:12px;margin-bottom:10px}
+.install-why{margin:0 0 12px;color:var(--muted)}
+.install-steps{margin:0 0 14px;padding-left:22px;font-size:17px;line-height:1.45}
+.install-steps li{margin-bottom:6px}
+.install-steps .ico{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 6px;font-size:14px}
+.install-warn{background:var(--warn-bg);color:var(--warn-ink);border-radius:8px;padding:10px 12px;margin:0 0 14px;font-weight:600}
+.install .sheet-actions{justify-content:flex-end}
+.ind-empty{list-style:none;color:var(--muted);font-size:15px;padding:6px 0}
+.ind-meds .sec{margin:6px 0 0;font-size:20px}
+.ind-meds .sec:first-child{margin-top:0}
+.ind-head{display:flex;gap:8px;align-items:stretch}
+.ind-add{flex:0 0 64px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:34px;font-weight:600;line-height:1;cursor:pointer}
+.ind-add:hover{border-color:var(--ink)}
+.ind-btn{flex:1;min-width:0;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px 18px;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:30px;font-weight:700;line-height:1.1;text-align:left;cursor:pointer}
+.ind-btn .count{font-family:"Barlow",system-ui,sans-serif;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
+.ind-btn[aria-expanded="true"]{border-color:var(--ink);border-width:2px}
+.ind-meds{list-style:none;margin:8px 0 6px;padding:0 0 0 12px;display:flex;flex-direction:column;gap:8px;border-left:3px solid var(--line)}
+.swatches button::before{display:none}
+.med{display:grid;grid-template-columns:10px 1fr auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.stripe{background:var(--cls);grid-column:1;grid-row:1 / span 2}
+.med-main{grid-column:2;grid-row:1}
+.med-dose{grid-column:3;grid-row:1 / span 2}
+.med-main{padding:12px 14px;min-width:0}
+.med-name{font-weight:700;font-size:19px;margin:0}
+.med-conc{color:var(--muted);font-size:14px;margin:2px 0 0}
+.med-dose{padding:10px 14px;text-align:right;display:flex;flex-direction:column;justify-content:center;min-width:132px}
+.vol{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:32px;line-height:1}
+.vol small{font-size:18px;margin-left:2px}
+.vol-txt{font-size:26px}
+.amt{font-size:14px;color:var(--muted);margin-top:4px}
+.flag{display:inline-block;margin-top:6px;font-size:12px;font-weight:600;background:var(--warn-bg);color:var(--warn-ink);padding:2px 6px;border-radius:4px}
+.needs{font-size:14px;color:var(--muted);max-width:150px}
+.edit-btn{grid-column:2/-1;justify-self:start;border:0;background:transparent;margin:-6px 0 0;padding:4px 14px 10px;font-size:13px;font-weight:600;color:var(--muted);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.edit-btn:hover{color:var(--ink)}
+.med-note{font-size:14px;color:var(--muted);margin:6px 0 0}
+
+.actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.btn{border:2px solid var(--ink);background:transparent;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn-danger{border-color:var(--accent);color:var(--accent)}
+
+.empty{background:var(--surface);border:2px dashed var(--line);border-radius:10px;padding:24px;margin-top:20px}
+.empty h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 6px;font-size:24px}
+.empty p{margin:0 0 14px;color:var(--muted)}
+
+.foot{margin-top:28px;font-size:14px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+.status{font-size:13px;color:var(--muted);margin-top:6px}
+
+/* Editor sheet */
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:20;align-items:flex-end;justify-content:center}
+.sheet-bg.open{display:flex}
+.sheet{background:var(--surface);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:14px 14px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px))}
+@media (min-width:640px){.sheet-bg{align-items:center}.sheet{border-radius:14px}}
+@media (max-width:560px){
+  .weight-inner{padding:10px 12px;gap:8px;display:grid;grid-template-columns:1fr auto;align-items:center}
+  .weight h1{font-size:22px}
+  .tabs{justify-self:end}
+  .tabs button{padding:6px 10px;font-size:15px}
+  .wt-field.doses-only{min-width:0}
+  .wt-field.doses-only input{width:100%;min-width:0;font-size:26px;padding:4px 10px}
+  .filter{justify-self:end}
+  .conv{grid-column:1/-1}
+  .unit-toggle button{padding:0 10px}
+  .filter button{padding:6px 10px;font-size:15px}
+  .conv{margin:0;font-size:13px}
+  .wrap{padding:0 12px 32px}
+  .list{margin-top:12px;gap:8px}
+  .ind-head{gap:6px}
+  .ind-btn{font-size:24px;padding:12px 14px;gap:8px}
+  .ind-btn .count{font-size:12px}
+  .ind-add{flex-basis:52px;font-size:28px}
+  .ind-meds{padding-left:8px}
+  .med{grid-template-columns:8px 1fr auto}
+  .med-main{padding:10px 10px 8px 12px}
+  .edit-btn{padding:2px 12px 9px}
+  .med-name{font-size:17px;line-height:1.25}
+  .med-conc,.med-note{font-size:13px}
+  .med-dose{min-width:96px;padding:8px 12px 8px 4px}
+  .vol{font-size:28px}
+  .sheet{padding:16px 14px calc(16px + env(safe-area-inset-bottom,0px))}
+  .sheet h2{font-size:22px;margin-bottom:10px}
+  .f{margin-bottom:10px}
+  .seg button{padding:9px 6px;font-size:15px}
+  .v-grid{grid-template-columns:1fr 1fr}
+  .v-grid dd{font-size:26px}
+}
+
+.sheet h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:26px;margin:0 0 14px}
+.f{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.f label,.f .lbl{font-size:14px;font-weight:600;color:var(--muted)}
+.f input,.f select{font-size:16px;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%}
+.row{display:flex;gap:8px}
+.row > *{flex:1}
+.row .narrow{flex:0 0 96px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1;border:0;background:var(--field);padding:10px;cursor:pointer;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.swatches{display:flex;flex-wrap:wrap;gap:6px}
+.swatches button{border:2px solid transparent;border-radius:6px;padding:6px 10px;font-size:13px;font-weight:600;cursor:pointer;background:var(--field);display:flex;align-items:center;gap:6px}
+.swatches button::before{content:"";width:12px;height:12px;border-radius:3px;background:var(--c)}
+.swatches button[aria-pressed="true"]{border-color:var(--ink)}
+.err{color:var(--accent);font-size:14px;min-height:1em;margin:0 0 8px}
+.sheet-actions{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:6px}
+.sheet-actions .right{display:flex;gap:8px}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(16px);opacity:.6}}}
+</style>
+</head>
+<body>
+
+<header class="weight">
+  <div class="weight-inner">
+    <h1>Dose Box</h1>
+    <div class="seg tabs" id="tabs" role="tablist" aria-label="Section"><button type="button" role="tab" data-t="doses" aria-selected="true">Doses</button><button type="button" role="tab" data-t="vitals" aria-selected="false">Peds vitals</button></div>
+    <div class="wt-field doses-only">
+      <input id="wt" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0" aria-label="Patient weight">
+      <div class="unit-toggle" role="group" aria-label="Weight unit">
+        <button type="button" data-u="kg" aria-pressed="true">kg</button>
+        <button type="button" data-u="lb" aria-pressed="false">lb</button>
+      </div>
+    </div>
+    <div class="seg filter doses-only" id="ageFilter" role="group" aria-label="Show medications for"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="adult" aria-pressed="false">Adult</button><button type="button" data-f="peds" aria-pressed="false">Peds</button></div>
+    <p class="conv doses-only" id="conv">Enter patient weight to see doses.</p>
+  </div>
+</header>
+
+<main class="wrap">
+<section id="viewVitals" class="vitals" hidden>
+  <div class="age-pick">
+    <label for="ageIn">Patient age</label>
+    <div class="age-row">
+      <div class="wt-field"><input id="ageIn" type="number" inputmode="decimal" min="0" step="1" placeholder="0" aria-label="Patient age">
+        <div class="unit-toggle" role="group" aria-label="Age unit" id="ageUnit">
+          <button type="button" data-u="d" aria-pressed="false">days</button>
+          <button type="button" data-u="m" aria-pressed="false">mo</button>
+          <button type="button" data-u="y" aria-pressed="true">yr</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="vitalsResult" class="v-result" hidden></div>
+  <h2 class="v-h">All age groups</h2>
+  <ul class="v-list" id="vitalsList"></ul>
+  <p class="foot">Normal ranges are the AHA PALS values (American Red Cross PALS assessment guideline). Hypotension cutoffs are the PALS systolic definitions. Rates run higher with fever, pain or crying. San Joaquin County protocols use the length-based tape for treatment decisions, and treat patients 13 and older, or taller than the tape, as adults (RPC-01).</p>
+</section>
+<div id="appUpdate" class="banner" hidden><p>A new version of Dose Box is ready.</p><div class="btns"><button class="btn btn-primary" id="appReload" type="button">Reload</button></div></div>
+<section id="viewDoses">
+  <div id="protoUpdate" class="banner" hidden>
+    <p id="protoMsg">Updated San Joaquin County doses are available. Your concentrations and your own meds are kept.</p>
+    <div class="btns"><button class="btn btn-primary" id="protoApply" type="button">Update doses</button><button class="btn" id="protoLater" type="button">Not now</button></div>
+  </div>
+  <div id="emptyState" class="empty" hidden>
+    <h2>Set up your drug box</h2>
+    <p>Restore the adult and pediatric doses from San Joaquin County’s ALS protocols, or start from scratch.</p>
+    <div class="actions" style="margin-top:0">
+      <button class="btn btn-primary" id="loadStarter" type="button">Restore SJ County list</button>
+      <button class="btn" id="addFirst" type="button">Add a medication</button>
+    </div>
+  </div>
+
+  <ul class="list" id="list"></ul>
+
+  <div class="actions" id="listActions" hidden>
+    <button class="btn btn-primary" id="addMed" type="button">Add a medication</button>
+  </div>
+
+  <p class="foot">Built-in doses come from San Joaquin County EMS Policy 5700, ALS Treatment Protocols v1.9.2.1 (effective May 1, 2026). Anything you change is yours.</p>
+  <p class="foot" style="border-top:0;margin-top:0;padding-top:0">Doses come from what you enter here. Check every dose and concentration against your agency’s protocols, your stock and medical direction before giving anything.</p>
+  <p class="status" id="status">Loading your drug box…</p>
+  <div class="meta"><span id="verLine"></span><a id="feedbackLink" href="#">Send feedback</a><button type="button" class="linkbtn" id="showInstall" hidden>Add to home screen</button><button type="button" class="linkbtn" id="resetDefaults">Reset to SJ County defaults</button></div>
+</section>
+</main>
+
+<div class="sheet-bg" id="installBg">
+  <div class="sheet install" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+    <img src="icons/icon-192.png" alt="" width="56" height="56" class="install-icon">
+    <h2 id="installTitle">Add Dose Box to your home screen</h2>
+    <p class="install-why">It opens full screen like an app and works with no signal. Do this once, then open Dose Box from its icon.</p>
+    <ol class="install-steps" id="stepsIos" hidden>
+      <li>Tap the <strong>Share</strong> button <span class="ico" aria-hidden="true">⬆︎</span> (bottom of Safari, or next to the address bar).</li>
+      <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+      <li>Tap <strong>Add</strong>.</li>
+    </ol>
+    <p class="install-warn" id="stepsInApp" hidden>This link opened inside another app. Tap <strong>⋯</strong> or the compass and choose <strong>Open in Safari</strong> (iPhone) or <strong>Open in Chrome</strong> (Android), then come back to this screen.</p>
+    <ol class="install-steps" id="stepsAndroid" hidden>
+      <li>Tap the <strong>⋮</strong> menu at the top right of Chrome.</li>
+      <li>Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
+      <li>Tap <strong>Install</strong>.</li>
+    </ol>
+    <p class="install-why" id="stepsDesktop" hidden>Open this link on your phone to add it to your home screen: <strong id="installUrl"></strong></p>
+    <div class="sheet-actions">
+      <button class="btn btn-primary" id="installNow" type="button" hidden>Install Dose Box</button>
+      <button class="btn" id="installDone" type="button">Got it</button>
+    </div>
+  </div>
+</div>
+<div class="sheet-bg" id="sheetBg">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <h2 id="sheetTitle">Edit medication</h2>
+    <div class="f"><label for="fName">Name</label><input id="fName" type="text" autocomplete="off"></div>
+    <div class="f"><span class="lbl">Patient</span><div class="seg" id="fAge"><button type="button" data-a="adult">Adult</button><button type="button" data-a="peds">Pediatric</button></div></div>
+    <div class="f"><span class="lbl">Form</span>
+      <div class="seg" id="fForm"><button type="button" data-v="inj">Injection</button><button type="button" data-v="tab">Tablet</button><button type="button" data-v="fluid">Fluid</button><button type="button" data-v="info">Procedure</button></div>
+    </div>
+    <div class="f" id="fOutWrap"><label for="fOut">Short label shown on the right</label><input id="fOut" type="text" autocomplete="off" maxlength="12"></div>
+    <div class="f" id="fConcWrap"><span class="lbl" id="fConcLbl">Concentration you stock (per mL)</span>
+      <div class="row"><input id="fConc" type="number" inputmode="decimal" min="0" step="any" aria-label="Concentration amount"><select id="fConcU" class="narrow" aria-label="Concentration unit"><option>mg</option><option>mcg</option><option>g</option><option>mEq</option></select></div>
+    </div>
+    <div class="f" id="fModeWrap"><span class="lbl">Dose type</span>
+      <div class="seg" id="fMode"><button type="button" data-m="kg">Per kg</button><button type="button" data-m="fixed">Fixed dose</button><button type="button" data-m="drip">Drip</button></div>
+    </div>
+    <div class="f" id="fDoseWrap"><label for="fDose" id="fDoseLbl">Dose per kg</label>
+      <div class="row"><input id="fDose" type="number" inputmode="decimal" min="0" step="any"><span class="narrow" id="fDoseML" style="align-self:center;color:var(--muted);font-weight:600">mL</span><select id="fDoseU" class="narrow" aria-label="Dose unit"><option>mg</option><option>mcg</option><option>g</option><option>mEq</option></select></div>
+    </div>
+    <div class="f" id="fMaxWrap"><label for="fMax">Max single dose (optional)</label>
+      <div class="row"><input id="fMax" type="number" inputmode="decimal" min="0" step="any"><span class="narrow" id="fMaxU" style="align-self:center;color:var(--muted);font-weight:600">mg</span></div>
+    </div>
+    <div class="f"><span class="lbl">Indications</span><div class="swatches" id="fInd"></div></div>
+    <div class="f"><label for="fNote">Note (route, repeat interval, etc.)</label><input id="fNote" type="text" autocomplete="off"></div>
+    <p class="err" id="fErr" role="alert"></p>
+    <div class="sheet-actions">
+      <button class="btn btn-danger" id="fDel" type="button">Delete</button>
+      <div class="right"><button class="btn" id="fCancel" type="button">Cancel</button><button class="btn btn-primary" id="fSave" type="button">Save</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const CLASSES = {
+    vasopressor:{label:"Vasopressor",c:"#7B4BB7"},
+    cardiac:{label:"Cardiac",c:"#B05FC9"},
+    anticholinergic:{label:"Anticholinergic",c:"#2E9E5B"},
+    opioid:{label:"Opioid",c:"#1F6FD1"},
+    antagonist:{label:"Antagonist",c:"#2A8C8C"},
+    sedative:{label:"Sedative",c:"#E07A1F"},
+    induction:{label:"Induction",c:"#E3B91A"},
+    antiemetic:{label:"Antiemetic",c:"#E8907A"},
+    other:{label:"Other",c:"#8A8F98"}
+  };
+  // San Joaquin County EMS Policy 5700, ALS Treatment Protocols v1.9.2.1 (effective May 1, 2026), adult
+  const S = (name,cls,concAmt,concUnit,doseMode,doseAmt,doseUnit,maxAmt,note) => ({name,cls,concAmt,concUnit,doseMode,doseAmt,doseUnit,maxAmt,note});
+  // ===== App settings — edit these =====
+  const APP_VERSION = "1.1.0";            // bump with every release (also in sw.js)
+  const DEFAULTS_VERSION = "sjc-5700-1.9.2.1-r1";  // bump when you change DEFAULTS below
+  const PROTOCOL_NAME = "SJ County EMS Policy 5700 v1.9.2.1";
+  const FEEDBACK_EMAIL = "bjpskis@gmail.com"; // where "Send feedback" emails go
+  // =====================================
+
+  const DEFAULTS = [
+    {"concAmt": 0.1, "concUnit": "mg", "doseAmt": 1, "doseMode": "fixed", "doseUnit": "mg", "id": "sj00", "ind": ["cardiac_arrest"], "maxAmt": "", "name": "Epinephrine 1:10,000 — Cardiac arrest", "note": "IV/IO every 4 min (ACAR-04)", "order": 0, "pos": {"cardiac_arrest": 0}, "age": "adult", "form": "inj"},
+    {"concAmt": 10, "concUnit": "mcg", "doseAmt": 10, "doseMode": "fixed", "doseUnit": "mcg", "id": "sj01", "ind": ["brady", "shock", "sepsis", "anaphylaxis", "tox"], "maxAmt": "", "name": "Epinephrine 1:100,000 — Push dose", "note": "IV/IO every 2 min, titrate to MAP >60. Bradycardia, shock (ACAR-02, ACAR-06). Mix 9 mL NS + 1 mL of 1:10,000", "order": 1, "pos": {"anaphylaxis": 2, "brady": 1, "sepsis": 0, "shock": 1, "tox": 5}, "age": "adult", "form": "inj"},
+    {"concAmt": 10, "concUnit": "mcg", "doseAmt": 20, "doseMode": "fixed", "doseUnit": "mcg", "id": "sj02", "ind": ["rosc"], "maxAmt": "", "name": "Epinephrine 1:100,000 — Post-ROSC", "note": "IV/IO every 2 min, titrate to MAP >70 (ACAR-05)", "order": 2, "pos": {"rosc": 0}, "age": "adult", "form": "inj"},
+    {"concAmt": 1, "concUnit": "mg", "doseAmt": 0.3, "doseMode": "fixed", "doseUnit": "mg", "id": "sj03", "ind": ["bronchospasm"], "maxAmt": "", "name": "Epinephrine 1:1,000 — IM", "note": "Severe bronchospasm not responding to magnesium; every 5 min in respiratory failure (ARSP-02). Anaphylaxis: see separate row (AENV-01)", "order": 3, "pos": {"bronchospasm": 2}, "age": "adult", "form": "inj"},
+    {"concAmt": 0.1, "concUnit": "mg", "doseAmt": 0.5, "doseMode": "fixed", "doseUnit": "mg", "id": "sj04", "ind": ["brady"], "maxAmt": "", "name": "Atropine — Bradycardia", "note": "IV/IO every 5 min, max 3 mg (ACAR-02)", "order": 4, "pos": {"brady": 0}, "age": "adult", "form": "inj"},
+    {"concAmt": 3, "concUnit": "mg", "doseAmt": 6, "doseMode": "fixed", "doseUnit": "mg", "id": "sj05", "ind": ["svt"], "maxAmt": "", "name": "Adenosine — SVT 6 mg", "note": "Rapid IVP, mildly symptomatic first dose (ACAR-07)", "order": 5, "pos": {"svt": 0}, "age": "adult", "form": "inj"},
+    {"concAmt": 3, "concUnit": "mg", "doseAmt": 12, "doseMode": "fixed", "doseUnit": "mg", "id": "sj06", "ind": ["svt"], "maxAmt": "", "name": "Adenosine — SVT 12 mg", "note": "Rapid IVP. Mild: after 6 mg, may repeat 12 mg once. Gross: first dose (ACAR-07)", "order": 6, "pos": {"svt": 1}, "age": "adult", "form": "inj"},
+    {"concAmt": 20, "concUnit": "mg", "doseAmt": 1, "doseMode": "kg", "doseUnit": "mg", "id": "sj07", "ind": ["cardiac_arrest", "rosc", "vt"], "maxAmt": "", "name": "Lidocaine — 1 mg/kg", "note": "VF/pVT after 2 shocks, every 5 min, max total 3 mg/kg (ACAR-04). VT with pulse (ACAR-09)", "order": 7, "pos": {"cardiac_arrest": 1, "rosc": 1, "vt": 0}, "age": "adult", "form": "inj"},
+    {"concAmt": 20, "concUnit": "mg", "doseAmt": 0.5, "doseMode": "kg", "doseUnit": "mg", "id": "sj08", "ind": ["rosc", "vt"], "maxAmt": "", "name": "Lidocaine — 0.5 mg/kg repeat", "note": "VT with pulse, every 5 min x2 (ACAR-09). Max total 3 mg/kg", "order": 8, "pos": {"rosc": 2, "vt": 1}, "age": "adult", "form": "inj"},
+    {"concAmt": 0.5, "concUnit": "g", "doseAmt": 2, "doseMode": "fixed", "doseUnit": "g", "id": "sj09", "ind": ["cardiac_arrest", "vt", "bronchospasm"], "maxAmt": "", "name": "Magnesium sulfate — 2 g", "note": "Torsades/refractory VF: IV/IO over 5 min (ACAR-04). Bronchospasm or torsades with pulse: in 250 mL NS over 20 min (ARSP-02, ACAR-09)", "order": 9, "pos": {"bronchospasm": 1, "cardiac_arrest": 3, "vt": 2}, "age": "adult", "form": "inj"},
+    {"concAmt": 5, "concUnit": "mg", "doseAmt": 2, "doseMode": "fixed", "doseUnit": "mg", "id": "sj10", "ind": ["svt", "vt"], "maxAmt": "", "name": "Midazolam — Pre-cardioversion", "note": "IV/IO right before synchronized cardioversion (ACAR-07, ACAR-09)", "order": 10, "pos": {"brady": 3, "svt": 2, "vt": 3}, "age": "adult", "form": "inj"},
+    {"concAmt": 50, "concUnit": "mcg", "doseAmt": 1, "doseMode": "kg", "doseUnit": "mcg", "id": "sj11", "ind": ["chest_pain"], "maxAmt": 100, "name": "Fentanyl — Chest pain", "note": "Slow IV/IO every 5 min, max total 2 mcg/kg. SBP <100 or inferior MI (ACAR-03)", "order": 11, "pos": {"chest_pain": 3}, "age": "adult", "form": "inj"},
+    {"concAmt": 4, "concUnit": "mg", "doseAmt": 2, "doseMode": "fixed", "doseUnit": "mg", "id": "sj12", "ind": ["chest_pain"], "maxAmt": "", "name": "Morphine — Chest pain", "note": "IV/IO every 5 min, max 10 mg. SBP >100, no inferior MI (ACAR-03)", "order": 12, "pos": {"chest_pain": 2}, "age": "adult", "form": "inj"},
+    {"concAmt": 0.1, "concUnit": "g", "doseAmt": 10, "doseMode": "fixed", "doseUnit": "g", "id": "sj14", "ind": ["hypoglycemia"], "maxAmt": "", "name": "Dextrose 10% — 100 mL", "note": "IV/IO, titrate to BGL >70 (ANRO-03)", "order": 14, "pos": {"hypoglycemia": 0}, "age": "adult", "form": "inj"},
+    {"concAmt": 0.1, "concUnit": "g", "doseAmt": 1, "doseMode": "kg", "doseUnit": "g", "id": "sj15", "ind": ["cardiac_arrest"], "maxAmt": 10, "name": "Dextrose 10%", "note": "10 mL/kg, max 100 mL, titrate to BGL >70 (ACAR-04)", "order": 15, "pos": {"cardiac_arrest": 2}, "age": "adult", "form": "inj"},
+    {"concAmt": 1, "concUnit": "mEq", "doseAmt": 1, "doseMode": "kg", "doseUnit": "mEq", "id": "sj16", "ind": ["cardiac_arrest", "brady"], "maxAmt": "", "name": "Sodium bicarbonate 8.4%", "note": "Arrest: acidosis or hyperkalemia (ACAR-04). Bradycardia with hyperkalemia: base order (ACAR-02)", "order": 16, "pos": {"brady": 5, "cardiac_arrest": 4}, "age": "adult", "form": "inj"},
+    {"concAmt": 100, "concUnit": "mg", "doseAmt": 500, "doseMode": "fixed", "doseUnit": "mg", "id": "sj17", "ind": ["cardiac_arrest", "brady"], "maxAmt": "", "name": "Calcium chloride 10%", "note": "Arrest: hypocalcemia (ACAR-04). Bradycardia with hyperkalemia: base order (ACAR-02)", "order": 17, "pos": {"brady": 4, "cardiac_arrest": 5}, "age": "adult", "form": "inj"},
+    {"age": "adult", "concAmt": 1, "concUnit": "mg", "doseAmt": 0.3, "doseMode": "fixed", "doseUnit": "mg", "id": "sj18", "ind": ["anaphylaxis"], "maxAmt": "", "name": "Epinephrine 1:1,000 — IM anaphylaxis", "note": "Lateral thigh, severe reaction; anaphylactic shock may repeat x1 in 5 min (AENV-01)", "order": 18, "pos": {"anaphylaxis": 0}, "form": "inj"},
+    {"age": "adult", "concAmt": 50, "concUnit": "mg", "doseAmt": 50, "doseMode": "fixed", "doseUnit": "mg", "id": "sj19", "ind": ["anaphylaxis", "dystonic"], "maxAmt": "", "name": "Diphenhydramine", "note": "PO/IV/IM/IO, allergic reaction (AENV-01). Dystonic reaction: 1 mg/kg, max 50 mg (AODP-01)", "order": 19, "pos": {"anaphylaxis": 1, "dystonic": 0}, "form": "inj"},
+    {"age": "adult", "concAmt": 5, "concUnit": "mg", "doseAmt": 5, "doseMode": "fixed", "doseUnit": "mg", "id": "sj20", "ind": ["seizure"], "maxAmt": "", "name": "Midazolam — Seizure", "note": "IV/IM/IO, may repeat in 5 min, max 10 mg. IN 5 mg (2.5 mg each nare) if no IV/IM/IO, repeat in 10 min (ANRO-05)", "order": 20, "pos": {"seizure": 0}, "form": "inj"},
+    {"age": "adult", "concAmt": 5, "concUnit": "mg", "doseAmt": 4, "doseMode": "fixed", "doseUnit": "mg", "id": "sj21", "ind": ["agitation"], "maxAmt": "", "name": "Midazolam — Combative agitation", "note": "IM/IN, age 18–55 and physically combative. Outside those ages: base order 2–4 mg IM (AODP-04)", "order": 21, "pos": {"agitation": 0}, "form": "inj"},
+    {"age": "adult", "concAmt": 0.4, "concUnit": "mg", "doseAmt": 0.4, "doseMode": "fixed", "doseUnit": "mg", "id": "sj22", "ind": ["tox"], "maxAmt": "", "name": "Naloxone — IV/IO", "note": "Repeat for ineffective respirations or RR <10, max 4 mg (AODP-06)", "order": 22, "pos": {"tox": 0}, "form": "inj"},
+    {"age": "adult", "concAmt": 1, "concUnit": "mg", "doseAmt": 2, "doseMode": "fixed", "doseUnit": "mg", "id": "sj23", "ind": ["tox"], "maxAmt": "", "name": "Naloxone — IM/IN", "note": "Repeat for ineffective respirations or RR <10, max 4 mg (AODP-06)", "order": 23, "pos": {"tox": 1}, "form": "inj"},
+    {"age": "adult", "concAmt": 50, "concUnit": "mcg", "doseAmt": 1, "doseMode": "kg", "doseUnit": "mcg", "id": "sj24", "ind": ["pain"], "maxAmt": 100, "name": "Fentanyl — Pain", "note": "Slow IV/IM/IN/IO every 5 min, max total 2 mcg/kg (burns 3 mcg/kg) (AGEN-03)", "order": 24, "pos": {"pain": 6}, "form": "inj"},
+    {"age": "adult", "concAmt": 4, "concUnit": "mg", "doseAmt": 2, "doseMode": "fixed", "doseUnit": "mg", "id": "sj25", "ind": ["pain"], "maxAmt": "", "name": "Morphine — Pain", "note": "Slow IV/IO every 5 min, max total 20 mg. IM 5–10 mg every 30 min (AGEN-03)", "order": 25, "pos": {"pain": 5}, "form": "inj"},
+    {"age": "adult", "concAmt": 30, "concUnit": "mg", "doseAmt": 15, "doseMode": "fixed", "doseUnit": "mg", "id": "sj26", "ind": ["pain"], "maxAmt": "", "name": "Ketorolac — IV", "note": "IV, no repeat (AGEN-03)", "order": 26, "pos": {"pain": 2}, "form": "inj"},
+    {"age": "adult", "concAmt": 10, "concUnit": "mg", "doseAmt": 15, "doseMode": "kg", "doseUnit": "mg", "id": "sj27", "ind": ["pain"], "maxAmt": 1000, "name": "Acetaminophen — IV", "note": "Over 15 min, no repeat (AGEN-03)", "order": 27, "pos": {"pain": 4}, "form": "inj"},
+    {"age": "adult", "concAmt": 2, "concUnit": "mg", "doseAmt": 4, "doseMode": "fixed", "doseUnit": "mg", "id": "sj28", "ind": ["nausea"], "maxAmt": "", "name": "Ondansetron — IV", "note": "IVP over 1 min, may repeat once in 15 min. ODT 4 mg (AGEN-04)", "order": 28, "pos": {"nausea": 1}, "form": "inj"},
+    {"age": "adult", "concAmt": 100, "concUnit": "mg", "doseAmt": 20, "doseMode": "kg", "doseUnit": "mg", "id": "sj29", "ind": ["tox"], "maxAmt": 2000, "name": "Calcium chloride 10% — CCB overdose", "note": "MAP <60 and HR <50 (AODP-03)", "order": 29, "pos": {"tox": 2}, "form": "inj"},
+    {"age": "adult", "concAmt": 1, "concUnit": "mEq", "doseAmt": 50, "doseMode": "fixed", "doseUnit": "mEq", "id": "sj30", "ind": ["tox"], "maxAmt": "", "name": "Sodium bicarbonate 8.4% — TCA overdose", "note": "IV/IO every 3 min until ECG changes resolve, max 150 mEq (AODP-05)", "order": 30, "pos": {"tox": 3}, "form": "inj"},
+    {"age": "adult", "concAmt": 0.1, "concUnit": "mg", "doseAmt": 2, "doseMode": "fixed", "doseUnit": "mg", "id": "sj31", "ind": ["tox"], "maxAmt": "", "name": "Atropine — Organophosphates", "note": "IV/IO, max 4 mg; base order beyond 4 mg (AODP-07)", "order": 31, "pos": {"tox": 4}, "form": "inj"},
+    {"age": "adult", "concAmt": 0.5, "concUnit": "g", "doseAmt": 2, "doseMode": "fixed", "doseUnit": "g", "id": "sj32", "ind": ["eclampsia"], "maxAmt": "", "name": "Magnesium sulfate — Eclampsia", "note": "If seizing, IV in 250 mL NS over 10 min (AOBG-02)", "order": 32, "pos": {"eclampsia": 0}, "form": "inj"},
+    {"age": "adult", "concAmt": 4, "concUnit": "mcg", "doseAmt": 5, "doseMode": "drip", "doseUnit": "mcg", "id": "sj33", "ind": ["anaphylaxis"], "maxAmt": "", "name": "Epinephrine drip — 4 mcg/mL", "note": "Unresponsive with pulses after push-dose epi. Mix 1 mg of 1:1,000 in 250 mL NS. 60 gtt/mL set (AENV-01)", "order": 33, "pos": {"anaphylaxis": 3}, "form": "inj"},
+    {"age": "adult", "concAmt": "", "concUnit": "mg", "doseAmt": 2000, "doseMode": "fixed", "doseUnit": "mL", "form": "fluid", "id": "sj40", "ind": ["traumatic_arrest"], "maxAmt": "", "name": "Normal saline — Traumatic arrest", "note": "IV/IO x2, up to 2 L (ATRA-02)", "order": 40, "pos": {"traumatic_arrest": 1}},
+    {"age": "adult", "concAmt": 100, "concUnit": "mg", "doseAmt": 2, "doseMode": "fixed", "doseUnit": "g", "form": "inj", "id": "sj41", "ind": ["traumatic_arrest"], "maxAmt": "", "name": "TXA (tranexamic acid)", "note": "IV/IO over 1 min, or in 100 mL NS over 10 min (ATRA-02). Also blunt or penetrating torso trauma (ATRA-01)", "order": 41, "pos": {"traumatic_arrest": 0}},
+    {"age": "adult", "concAmt": "", "concUnit": "mg", "doseAmt": "", "doseMode": "fixed", "doseUnit": "mg", "form": "info", "id": "sj42", "ind": ["brady"], "maxAmt": "", "name": "Transcutaneous pacing", "note": "If no response to first 1.5 mg atropine or complete heart block, with midazolam 1–2 mg IV/IO. Epi if no response to atropine or pacing (ACAR-02)", "order": 42, "out": "Pace", "pos": {"brady": 2}},
+    {"age": "adult", "concAmt": 81, "concUnit": "mg", "doseAmt": 324, "doseMode": "fixed", "doseUnit": "mg", "form": "tab", "id": "sj43", "ind": ["chest_pain"], "maxAmt": "", "name": "Aspirin", "note": "PO, chewed, if able to swallow. Give even if on daily 81 mg. Hold if dissection suspected (ACAR-03)", "order": 43, "pos": {"chest_pain": 0}},
+    {"age": "adult", "concAmt": 0.4, "concUnit": "mg", "doseAmt": 0.4, "doseMode": "fixed", "doseUnit": "mg", "form": "tab", "id": "sj44", "ind": ["chest_pain"], "maxAmt": "", "name": "Nitroglycerin", "note": "SL every 5 min x3 if SBP >100. Not for inferior MI, or Viagra in 24 hr / Cialis in 36 hr (ACAR-03)", "order": 44, "pos": {"chest_pain": 1}},
+    {"age": "adult", "concAmt": "", "concUnit": "mg", "doseAmt": 500, "doseMode": "fixed", "doseUnit": "mL", "form": "fluid", "id": "sj45", "ind": ["shock"], "maxAmt": "", "name": "Normal saline bolus", "note": "Rapid IVF bolus to MAP >60, max 2 L. Fluid restricted or crackles: 250 mL, max 1 L (ACAR-06)", "order": 45, "pos": {"shock": 0}},
+    {"age": "adult", "concAmt": "", "concUnit": "mg", "doseAmt": "", "doseMode": "fixed", "doseUnit": "mg", "form": "info", "id": "sj46", "ind": ["bronchospasm"], "maxAmt": "", "name": "Albuterol + Atrovent neb", "note": "Albuterol 2.5 mg/3 mL + Atrovent 0.5 mg/2.5 mL via neb at 4–6 LPM. Repeat albuterol every 5 min PRN (ARSP-02)", "order": 46, "out": "1 neb", "pos": {"bronchospasm": 0}},
+    {"age": "adult", "concAmt": 32, "concUnit": "mg", "doseAmt": 650, "doseMode": "fixed", "doseUnit": "mg", "form": "inj", "id": "sj47", "ind": ["pain"], "maxAmt": "", "name": "Acetaminophen — PO liquid", "note": "160 mg/5 mL. Mild to moderate pain, or ibuprofen. Withhold if pregnant (AGEN-03)", "order": 47, "pos": {"pain": 0}},
+    {"age": "adult", "concAmt": 20, "concUnit": "mg", "doseAmt": 400, "doseMode": "fixed", "doseUnit": "mg", "form": "inj", "id": "sj48", "ind": ["pain"], "maxAmt": "", "name": "Ibuprofen — PO liquid", "note": "100 mg/5 mL. Mild to moderate pain, or acetaminophen. Withhold if pregnant (AGEN-03)", "order": 48, "pos": {"pain": 1}},
+    {"age": "adult", "concAmt": 4, "concUnit": "mg", "doseAmt": 4, "doseMode": "fixed", "doseUnit": "mg", "form": "tab", "id": "sj49", "ind": ["nausea"], "maxAmt": "", "name": "Ondansetron — ODT", "note": "Oral disintegrating tablet (AGEN-04)", "order": 49, "pos": {"nausea": 0}},
+    {"age": "adult", "concAmt": 30, "concUnit": "mg", "doseAmt": 30, "doseMode": "fixed", "doseUnit": "mg", "form": "inj", "id": "sj50", "ind": ["pain"], "maxAmt": "", "name": "Ketorolac — IM", "note": "IM, no repeat (AGEN-03)", "order": 50, "pos": {"pain": 3}},
+    {"age": "adult", "concAmt": 5, "concUnit": "mg", "doseAmt": 2, "doseMode": "fixed", "doseUnit": "mg", "form": "inj", "id": "sj51", "ind": ["brady"], "maxAmt": "", "name": "Midazolam — Pre-pacing", "note": "1–2 mg IV/IO before transcutaneous pacing (ACAR-02)", "order": 51, "pos": {"brady": 3}},
+    {"age": "peds", "concAmt": 0.1, "concUnit": "mg", "doseAmt": 0.01, "doseMode": "kg", "doseUnit": "mg", "id": "pd00", "ind": ["cardiac_arrest", "neonatal"], "maxAmt": "", "name": "Epinephrine 1:10,000 — Cardiac arrest", "note": "IO every 6 min (PCAR-03). Neonate HR <60 (PCAR-01)", "order": 100, "pos": {"cardiac_arrest": 6, "neonatal": 0}, "form": "inj"},
+    {"age": "peds", "concAmt": 0.1, "concUnit": "mg", "doseAmt": 0.01, "doseMode": "kg", "doseUnit": "mg", "id": "pd01", "ind": ["rosc", "brady", "shock", "sepsis", "tox"], "maxAmt": "", "name": "Epinephrine 1:10,000 — Diluted epi mix", "note": "Draw this, dilute to 10 mL total with NS, give 1 mL IV/IO every 3–5 min, titrate to age-based SBP (PCAR-02, PCAR-04). Post-ROSC every 2 min (PCAR-05)", "order": 101, "pos": {"brady": 7, "rosc": 3, "sepsis": 3, "shock": 3, "tox": 11}, "form": "inj"},
+    {"age": "peds", "concAmt": 0.1, "concUnit": "mg", "doseAmt": 0.01, "doseMode": "kg", "doseUnit": "mg", "id": "pd02", "ind": ["anaphylaxis"], "maxAmt": 0.5, "name": "Epinephrine 1:10,000 — Anaphylaxis IV", "note": "IV/IO, then go to PCAR-03 (PENV-01)", "order": 102, "pos": {"anaphylaxis": 7}, "form": "inj"},
+    {"age": "peds", "concAmt": 1, "concUnit": "mg", "doseAmt": 0.01, "doseMode": "kg", "doseUnit": "mg", "id": "pd03", "ind": ["anaphylaxis"], "maxAmt": 0.3, "name": "Epinephrine 1:1,000 — IM, max 0.3 mg", "note": "Lateral thigh, severe allergic reaction (PENV-01)", "order": 103, "pos": {"anaphylaxis": 4}, "form": "inj"},
+    {"age": "peds", "concAmt": 1, "concUnit": "mg", "doseAmt": 0.01, "doseMode": "kg", "doseUnit": "mg", "id": "pd04", "ind": ["anaphylaxis", "bronchospasm"], "maxAmt": 0.5, "name": "Epinephrine 1:1,000 — IM, max 0.5 mg", "note": "Anaphylactic shock (PENV-01). Bronchospasm not responding to magnesium (PRSP-01)", "order": 104, "pos": {"anaphylaxis": 5, "bronchospasm": 5}, "form": "inj"},
+    {"age": "peds", "concAmt": 1, "concUnit": "mg", "doseAmt": 2.5, "doseMode": "fixed", "doseUnit": "mg", "id": "pd05", "ind": ["croup"], "maxAmt": "", "name": "Epinephrine 1:1,000 — Nebulized", "note": "Croup or epiglottitis with stridor (PRSP-02, PRSP-03)", "order": 105, "pos": {"croup": 0}, "form": "inj"},
+    {"age": "peds", "concAmt": 0.1, "concUnit": "mg", "doseAmt": 0.02, "doseMode": "kg", "doseUnit": "mg", "id": "pd06", "ind": ["brady"], "maxAmt": 1, "name": "Atropine — Bradycardia", "note": "IV/IO if increased vagal tone, repeat once (PCAR-02)", "order": 106, "pos": {"brady": 6}, "form": "inj"},
+    {"age": "peds", "concAmt": 0.1, "concUnit": "mg", "doseAmt": 0.05, "doseMode": "kg", "doseUnit": "mg", "id": "pd07", "ind": ["tox"], "maxAmt": "", "name": "Atropine — Organophosphates", "note": "IV/IO every 5 min, max total 4 mg (PODP-07)", "order": 107, "pos": {"tox": 10}, "form": "inj"},
+    {"age": "peds", "concAmt": 3, "concUnit": "mg", "doseAmt": 0.1, "doseMode": "kg", "doseUnit": "mg", "id": "pd08", "ind": ["svt"], "maxAmt": 6, "name": "Adenosine — SVT 0.1 mg/kg", "note": "Rapid IVP + 10 mL NS flush, mildly symptomatic first dose (PCAR-06)", "order": 108, "pos": {"svt": 3}, "form": "inj"},
+    {"age": "peds", "concAmt": 3, "concUnit": "mg", "doseAmt": 0.2, "doseMode": "kg", "doseUnit": "mg", "id": "pd09", "ind": ["svt"], "maxAmt": 12, "name": "Adenosine — SVT 0.2 mg/kg", "note": "Rapid IVP + 10 mL NS flush. Repeat dose, or first dose if grossly symptomatic (PCAR-06)", "order": 109, "pos": {"svt": 4}, "form": "inj"},
+    {"age": "peds", "concAmt": 20, "concUnit": "mg", "doseAmt": 1, "doseMode": "kg", "doseUnit": "mg", "id": "pd10", "ind": ["cardiac_arrest", "rosc", "vt"], "maxAmt": "", "name": "Lidocaine — 1 mg/kg", "note": "VF/VT after 3 shocks, repeat once (PCAR-03). ROSC (PCAR-05). VT with pulse, max total 3 mg/kg (PCAR-08)", "order": 110, "pos": {"cardiac_arrest": 7, "rosc": 4, "vt": 4}, "form": "inj"},
+    {"age": "peds", "concAmt": 20, "concUnit": "mg", "doseAmt": 0.5, "doseMode": "kg", "doseUnit": "mg", "id": "pd11", "ind": ["vt"], "maxAmt": "", "name": "Lidocaine — 0.5 mg/kg", "note": "VT with pulse; every 5 min if mildly symptomatic, max total 3 mg/kg (PCAR-08)", "order": 111, "pos": {"vt": 5}, "form": "inj"},
+    {"age": "peds", "concAmt": 20, "concUnit": "mg", "doseAmt": 0.1, "doseMode": "kg", "doseUnit": "mg", "id": "pd12", "ind": ["rosc"], "maxAmt": "", "name": "Lidocaine — 0.1 mg/kg post-ROSC", "note": "If VT persists after ROSC, max total 1 mg/kg; base contact for more (PCAR-05)", "order": 112, "pos": {"rosc": 5}, "form": "inj"},
+    {"age": "peds", "concAmt": 5, "concUnit": "mg", "doseAmt": 0.1, "doseMode": "kg", "doseUnit": "mg", "id": "pd13", "ind": ["seizure"], "maxAmt": 5, "name": "Midazolam — Seizure IV/IM/IO", "note": "Repeat if seizure continues, max total 10 mg (PNRO-04)", "order": 113, "pos": {"seizure": 1}, "form": "inj"},
+    {"age": "peds", "concAmt": 5, "concUnit": "mg", "doseAmt": 0.2, "doseMode": "kg", "doseUnit": "mg", "id": "pd14", "ind": ["seizure"], "maxAmt": 5, "name": "Midazolam — Seizure IN", "note": "Half each nostril, max total 10 mg (PNRO-04)", "order": 114, "pos": {"seizure": 2}, "form": "inj"},
+    {"age": "peds", "concAmt": 5, "concUnit": "mg", "doseAmt": 0.1, "doseMode": "kg", "doseUnit": "mg", "id": "pd15", "ind": ["svt", "vt"], "maxAmt": 2, "name": "Midazolam — Pre-cardioversion", "note": "IV/IM, max total 2 mg. IN 0.2 mg/kg, max 2 mg (PCAR-06, PCAR-08)", "order": 115, "pos": {"svt": 5, "vt": 6}, "form": "inj"},
+    {"age": "peds", "concAmt": 5, "concUnit": "mg", "doseAmt": 0.05, "doseMode": "kg", "doseUnit": "mg", "id": "pd16", "ind": ["agitation"], "maxAmt": 2, "name": "Midazolam — Agitation (base order)", "note": "IM/IN for serious agitation, base hospital order (PODP-04)", "order": 116, "pos": {"agitation": 1}, "form": "inj"},
+    {"age": "peds", "concAmt": 50, "concUnit": "mcg", "doseAmt": 1, "doseMode": "kg", "doseUnit": "mcg", "id": "pd17", "ind": ["pain"], "maxAmt": 50, "name": "Fentanyl — Pain", "note": "Slow IV/IO or IN every 5 min, max total 2 mcg/kg (burns 3 mcg/kg) (PGEN-03)", "order": 117, "pos": {"pain": 9}, "form": "inj"},
+    {"age": "peds", "concAmt": 4, "concUnit": "mg", "doseAmt": 0.1, "doseMode": "kg", "doseUnit": "mg", "id": "pd18", "ind": ["pain"], "maxAmt": 2, "name": "Morphine — Pain", "note": "Slow IV/IO every 5 min, max total 10 mg. IM every 30 min (PGEN-03)", "order": 118, "pos": {"pain": 8}, "form": "inj"},
+    {"age": "peds", "concAmt": 1, "concUnit": "mg", "doseAmt": 0.1, "doseMode": "kg", "doseUnit": "mg", "id": "pd19", "ind": ["tox"], "maxAmt": 2, "name": "Naloxone — IV/IO", "note": "Per dose chart, do not exceed 2 mg. Titrate to respiratory rate (PODP-06)", "order": 119, "pos": {"tox": 6}, "form": "inj"},
+    {"age": "peds", "concAmt": 1, "concUnit": "mg", "doseAmt": 0.1, "doseMode": "kg", "doseUnit": "mg", "id": "pd20", "ind": ["tox"], "maxAmt": 4, "name": "Naloxone — IM/IN", "note": "Half each nostril for IN. Titrate to respiratory rate (PODP-06)", "order": 120, "pos": {"tox": 7}, "form": "inj"},
+    {"age": "peds", "concAmt": 50, "concUnit": "mg", "doseAmt": 1, "doseMode": "kg", "doseUnit": "mg", "id": "pd21", "ind": ["anaphylaxis", "dystonic"], "maxAmt": 50, "name": "Diphenhydramine", "note": "PO/IV/IM/IO; PO only for mild reaction age >2 (PENV-01). Dystonic reaction (PODP-01)", "order": 121, "pos": {"anaphylaxis": 6, "dystonic": 1}, "form": "inj"},
+    {"age": "peds", "concAmt": 0.1, "concUnit": "g", "doseAmt": 0.5, "doseMode": "kg", "doseUnit": "g", "id": "pd22", "ind": ["cardiac_arrest", "hypoglycemia"], "maxAmt": "", "name": "Dextrose 10% — 5 mL/kg", "note": "IV/IO, titrate to BGL >70 (PNRO-02). Arrest (PCAR-03)", "order": 122, "pos": {"cardiac_arrest": 8, "hypoglycemia": 1}, "form": "inj"},
+    {"age": "peds", "concAmt": 1, "concUnit": "mEq", "doseAmt": 1, "doseMode": "kg", "doseUnit": "mEq", "id": "pd24", "ind": ["cardiac_arrest", "tox"], "maxAmt": 50, "name": "Sodium bicarbonate", "note": "Arrest acidosis/hyperkalemia (PCAR-03, PTRA-02). TCA with QRS >0.10, repeat until narrow (PODP-05)", "order": 124, "pos": {"cardiac_arrest": 10, "tox": 9}, "form": "inj"},
+    {"age": "peds", "concAmt": 100, "concUnit": "mg", "doseAmt": 20, "doseMode": "kg", "doseUnit": "mg", "id": "pd25", "ind": ["cardiac_arrest", "tox"], "maxAmt": 2000, "name": "Calcium chloride 10% — 20 mg/kg", "note": "Arrest hypocalcemia (PCAR-03). CCB overdose over 3–5 min (PODP-03)", "order": 125, "pos": {"cardiac_arrest": 11, "tox": 8}, "form": "inj"},
+    {"age": "peds", "concAmt": 0.5, "concUnit": "g", "doseAmt": 0.025, "doseMode": "kg", "doseUnit": "g", "id": "pd27", "ind": ["cardiac_arrest"], "maxAmt": 2, "name": "Magnesium sulfate — Torsades", "note": "IV/IO (PCAR-03, PTRA-02)", "order": 127, "pos": {"cardiac_arrest": 9}, "form": "inj"},
+    {"age": "peds", "concAmt": 0.5, "concUnit": "g", "doseAmt": 0.075, "doseMode": "kg", "doseUnit": "g", "id": "pd28", "ind": ["bronchospasm"], "maxAmt": 2, "name": "Magnesium sulfate — Bronchospasm", "note": "In 250 mL NS over 20 min, after albuterol 10 mg (PRSP-01)", "order": 128, "pos": {"bronchospasm": 4}, "form": "inj"},
+    {"age": "peds", "concAmt": 2, "concUnit": "mg", "doseAmt": 2, "doseMode": "fixed", "doseUnit": "mg", "id": "pd29", "ind": ["nausea"], "maxAmt": "", "name": "Ondansetron IV — 8 to 15 kg", "note": "IV over 1 min. ODT 2 mg (PGEN-02)", "order": 129, "pos": {"nausea": 4}, "form": "inj"},
+    {"age": "peds", "concAmt": 2, "concUnit": "mg", "doseAmt": 4, "doseMode": "fixed", "doseUnit": "mg", "id": "pd30", "ind": ["nausea"], "maxAmt": "", "name": "Ondansetron IV — over 15 kg", "note": "IV over 1 min. ODT 4 mg (PGEN-02)", "order": 130, "pos": {"nausea": 5}, "form": "inj"},
+    {"age": "peds", "concAmt": 32, "concUnit": "mg", "doseAmt": 15, "doseMode": "kg", "doseUnit": "mg", "id": "pd31", "ind": ["sepsis", "pain"], "maxAmt": 650, "name": "Acetaminophen — PO liquid", "note": "Withhold if given in last 4 hours (PGEN-03). One line in PGEN-05 lists a 500 mg max", "order": 131, "pos": {"pain": 6, "sepsis": 1}, "form": "inj"},
+    {"age": "peds", "concAmt": 20, "concUnit": "mg", "doseAmt": 10, "doseMode": "kg", "doseUnit": "mg", "id": "pd32", "ind": ["sepsis", "pain"], "maxAmt": 400, "name": "Ibuprofen — PO liquid", "note": "Not under 6 months; withhold if given in last 6 hours (PGEN-03, PGEN-05)", "order": 132, "pos": {"pain": 7, "sepsis": 2}, "form": "inj"},
+    {"age": "peds", "concAmt": "", "concUnit": "mg", "doseAmt": 20, "doseMode": "kg", "doseUnit": "mL", "form": "fluid", "id": "pd40", "ind": ["traumatic_arrest"], "maxAmt": "", "name": "Normal saline — Traumatic arrest", "note": "IV/IO, may repeat x2 (PTRA-02)", "order": 140, "pos": {"traumatic_arrest": 2}},
+    {"age": "peds", "concAmt": "", "concUnit": "mg", "doseAmt": 20, "doseMode": "kg", "doseUnit": "mL", "form": "fluid", "id": "pd41", "ind": ["shock"], "maxAmt": "", "name": "Normal saline bolus", "note": "If SBP below tape low value, may repeat twice (PCAR-04)", "order": 141, "pos": {"shock": 2}},
+    {"age": "peds", "concAmt": "", "concUnit": "mg", "doseAmt": "", "doseMode": "fixed", "doseUnit": "mg", "form": "info", "id": "pd42", "ind": ["bronchospasm"], "maxAmt": "", "name": "Albuterol + Atrovent neb", "note": "Albuterol 2.5 mg/3 mL, repeat PRN. Add Atrovent 0.5 mg/2.5 mL for moderate or severe; don’t repeat Atrovent (PRSP-01)", "order": 142, "out": "1 neb", "pos": {"bronchospasm": 3}},
+    {"age": "peds", "concAmt": 2, "concUnit": "mg", "doseAmt": 2, "doseMode": "fixed", "doseUnit": "mg", "form": "tab", "id": "pd43", "ind": ["nausea"], "maxAmt": "", "name": "Ondansetron ODT — 8 to 15 kg", "note": "Oral disintegrating tablet (PGEN-02)", "order": 143, "pos": {"nausea": 2}},
+    {"age": "peds", "concAmt": 4, "concUnit": "mg", "doseAmt": 4, "doseMode": "fixed", "doseUnit": "mg", "form": "tab", "id": "pd44", "ind": ["nausea"], "maxAmt": "", "name": "Ondansetron ODT — over 15 kg", "note": "Oral disintegrating tablet (PGEN-02)", "order": 144, "pos": {"nausea": 3}}
+  ];
+  const INDICATIONS = [
+    ["cardiac_arrest","Cardiac arrest"],["traumatic_arrest","Traumatic arrest"],["rosc","Post-ROSC"],["neonatal","Neonatal resuscitation"],
+    ["brady","Bradycardia"],["svt","SVT"],["vt","VT with a pulse"],["chest_pain","Chest pain / STEMI"],["shock","Shock / Hypotension"],
+    ["sepsis","Sepsis / Fever"],["anaphylaxis","Anaphylaxis / Allergic reaction"],["bronchospasm","Bronchospasm / Asthma"],
+    ["croup","Croup / Epiglottitis"],["seizure","Seizures"],["eclampsia","Eclampsia"],["hypoglycemia","Hypoglycemia"],
+    ["tox","Overdose / Poisoning"],["dystonic","Dystonic reaction"],["agitation","Agitation"],
+    ["pain","Pain"],["nausea","Nausea"]
+  ];
+  // Indications that only exist in one protocol set
+  const SCOPE = {neonatal:"peds", croup:"peds", chest_pain:"adult", eclampsia:"adult"};
+  const AGE_COLOR = {adult:"#1F6FD1", peds:"#E0529C"};
+  const TO_MCG = {mcg:1, mg:1000, g:1e6, mEq:1};
+  const LS_KEY = "dosebox-v2";
+
+  const $ = id => document.getElementById(id);
+  let meds = [];           // [{id, ...fields}]
+  let loaded = false;
+  let weightUnit = "kg";
+  let ageFilter = "all";
+  const openInd = new Set();
+  let store = null;        // {save(med), remove(id)}
+  let editing = null;      // draft object
+  let lastFocus = null;
+
+  function fmt(n){
+    if(!isFinite(n)) return "–";
+    const r = n >= 100 ? Math.round(n*10)/10 : n >= 1 ? Math.round(n*100)/100 : Math.round(n*1000)/1000;
+    return String(r);
+  }
+  function weightKg(){
+    const v = parseFloat($("wt").value);
+    if(!(v > 0)) return null;
+    return weightUnit === "kg" ? v : v / 2.20462;
+  }
+  function uid(){ return "m" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+  // ---- Calculation ----
+  function calc(m, kg){
+    const form = m.form || "inj";
+    if(form === "info") return {state:"info"};
+    if(form === "fluid"){
+      const d = Number(m.doseAmt);
+      if(!(d > 0)) return {state:"needs"};
+      if(m.doseMode === "kg" && kg == null) return {state:"noweight"};
+      let mL = m.doseMode === "kg" ? d * kg : d, capped = false;
+      const mx = Number(m.maxAmt);
+      if(m.doseMode === "kg" && mx > 0 && mL > mx){ mL = mx; capped = true; }
+      return {state:"fluid", mL, capped};
+    }
+    const conc = Number(m.concAmt), dose = Number(m.doseAmt);
+    if(!(conc > 0) || !(dose > 0)) return {state:"needs"};
+    if((m.doseUnit === "mEq") !== (m.concUnit === "mEq")) return {state:"mismatch"};
+    if(m.doseMode === "kg" && kg == null) return {state:"noweight"};
+    if(m.doseMode === "drip"){
+      const mLmin = (dose * TO_MCG[m.doseUnit]) / (conc * TO_MCG[m.concUnit]);
+      return {state:"drip", amt:dose, unit:m.doseUnit, mLmin};
+    }
+    let amt = m.doseMode === "kg" ? dose * kg : dose; // in doseUnit
+    let capped = false;
+    const max = Number(m.maxAmt);
+    if(m.doseMode === "kg" && max > 0 && amt > max){ amt = max; capped = true; }
+    const mL = (amt * TO_MCG[m.doseUnit]) / (conc * TO_MCG[m.concUnit]);
+    return {state:"ok", amt, unit:m.doseUnit, mL, capped, tab: form === "tab"};
+  }
+
+  // ---- Render ----
+  function render(){
+    const list = $("list");
+    const kg = weightKg();
+    $("conv").textContent = kg == null ? "Enter patient weight to see doses."
+      : weightUnit === "kg" ? `${fmt(kg)} kg = ${fmt(kg*2.20462)} lb` : `${fmt(parseFloat($("wt").value))} lb = ${fmt(kg)} kg`;
+    $("emptyState").hidden = !(loaded && meds.length === 0);
+    $("listActions").hidden = !(loaded && meds.length > 0);
+    const grp = m => m.age === "peds" ? "peds" : "adult";
+    const vis = meds.filter(m => ageFilter === "all" || grp(m) === ageFilter)
+      .sort((a,b)=>(grp(a)==="peds")-(grp(b)==="peds") || (a.order??0)-(b.order??0) || String(a.name).localeCompare(String(b.name)));
+    const known = new Set(INDICATIONS.map(x => x[0]));
+    const groups = INDICATIONS.map(([key,label]) => [key, label, vis.filter(m => (m.ind||[]).includes(key))]);
+    const other = vis.filter(m => !(m.ind||[]).some(k => known.has(k)));
+    if(other.length) groups.push(["other","Other", other]);
+    const nodes = [];
+    for(const [key,label,list_] of groups){
+      if(!list_.length && key === "other") continue;
+      if(ageFilter !== "all" && SCOPE[key] && SCOPE[key] !== ageFilter) continue;
+      if(ageFilter === "all" && !list_.length) continue;
+      const li = document.createElement("li"); li.className = "ind";
+      const btn = document.createElement("button"); btn.type = "button"; btn.className = "ind-btn";
+      const open = openInd.has(key);
+      btn.setAttribute("aria-expanded", String(open));
+      const t = document.createElement("span"); t.textContent = label;
+      const c = document.createElement("span"); c.className = "count";
+      if(ageFilter === "all"){
+        const na = list_.filter(m => grp(m) === "adult").length, np = list_.length - na;
+        c.textContent = [na ? na + " adult" : "", np ? np + " peds" : ""].filter(Boolean).join(" · ");
+      } else c.textContent = list_.length + (list_.length === 1 ? " med" : " meds");
+      if(ageFilter !== "all") btn.style.borderLeft = "8px solid " + AGE_COLOR[ageFilter];
+      btn.append(t, c);
+      btn.addEventListener("click", () => { if(openInd.has(key)) openInd.delete(key); else openInd.add(key); render(); });
+      const head = document.createElement("div"); head.className = "ind-head";
+      const add = document.createElement("button"); add.type = "button"; add.className = "ind-add"; add.textContent = "+";
+      add.setAttribute("aria-label", "Add a medication or procedure to " + label);
+      add.addEventListener("click", () => {
+        const maxPos = Math.max(-1, ...list_.map(x => (x.pos && x.pos[key] != null) ? x.pos[key] : -1));
+        openInd.add(key);
+        openEditor(null, {ind:[key], pos:{[key]: maxPos + 1}, age: ageFilter === "peds" ? "peds" : "adult"});
+      });
+      head.append(btn, add);
+      li.append(head);
+      if(open){
+        const ul = document.createElement("ul"); ul.className = "ind-meds";
+        const pos = m => (m.pos && m.pos[key] != null) ? m.pos[key] : 999;
+        const sortedList = list_.slice().sort((a,b)=>(grp(a)==="peds")-(grp(b)==="peds") || pos(a)-pos(b) || (a.order??0)-(b.order??0));
+        let lastAge = null;
+        for(const m of sortedList){
+          const g = grp(m);
+          if(ageFilter === "all" && g !== lastAge){
+            const h = document.createElement("li"); h.className = "sec";
+            h.style.setProperty("--c", AGE_COLOR[g]);
+            h.textContent = g === "peds" ? "Pediatric" : "Adult";
+            ul.append(h); lastAge = g;
+          }
+          ul.append(row(m, kg));
+        }
+        if(!sortedList.length){
+          const e = document.createElement("li"); e.className = "ind-empty";
+          e.textContent = "Nothing here yet. Tap + to add a medication or procedure.";
+          ul.append(e);
+        }
+        li.append(ul);
+      }
+      nodes.push(li);
+    }
+    list.replaceChildren(...nodes);
+  }
+
+  function row(m, kg){
+    const li = document.createElement("li");
+    li.className = "med";
+    li.style.setProperty("--cls", m.age === "peds" ? "#E0529C" : "#1F6FD1");
+    const stripe = document.createElement("div"); stripe.className = "stripe";
+    const main = document.createElement("div"); main.className = "med-main";
+    const name = document.createElement("p"); name.className = "med-name"; name.textContent = m.name || "Unnamed";
+    const conc = document.createElement("p"); conc.className = "med-conc";
+    const doseTxt = Number(m.doseAmt) > 0
+      ? m.doseMode === "drip" ? ` · ${fmt(Number(m.doseAmt))} ${m.doseUnit}/min` : (m.doseMode === "kg" ? ` · ${fmt(Number(m.doseAmt))} ${m.doseUnit}/kg${Number(m.maxAmt)>0?`, max ${fmt(Number(m.maxAmt))} ${m.doseUnit}`:""}` : ` · ${fmt(Number(m.doseAmt))} ${m.doseUnit} fixed`)
+      : "";
+    const form = m.form || "inj";
+    conc.textContent = form === "info" ? "Procedure"
+      : form === "fluid" ? (m.doseMode === "kg" ? `${fmt(Number(m.doseAmt))} mL/kg` : `${fmt(Number(m.doseAmt))} mL`) + (Number(m.maxAmt) > 0 && m.doseMode === "kg" ? `, max ${fmt(Number(m.maxAmt))} mL` : "")
+      : form === "tab" ? `${fmt(Number(m.concAmt))} ${m.concUnit} tablet` + doseTxt
+      : `${fmt(Number(m.concAmt))} ${m.concUnit}/mL` + doseTxt;
+    main.append(name, conc);
+    if(m.note){ const n = document.createElement("p"); n.className = "med-note"; n.textContent = m.note; main.append(n); }
+
+    const out = document.createElement("div"); out.className = "med-dose";
+    const r = calc(m, kg);
+    if(r.state === "needs"){
+      const s = document.createElement("span"); s.className = "needs"; s.textContent = "Add your protocol dose"; out.append(s);
+    } else if(r.state === "mismatch"){
+      const s = document.createElement("span"); s.className = "needs"; s.textContent = "Dose and concentration units don’t match"; out.append(s);
+    } else if(r.state === "noweight"){
+      const s = document.createElement("span"); s.className = "needs"; s.textContent = "Needs weight"; out.append(s);
+    } else if(r.state === "info"){
+      const v = document.createElement("div"); v.className = "vol vol-txt"; v.textContent = m.out || "—"; out.append(v);
+    } else if(r.state === "fluid"){
+      const v = document.createElement("div"); v.className = "vol";
+      v.append(document.createTextNode(fmt(r.mL)));
+      const sm = document.createElement("small"); sm.textContent = "mL"; v.append(sm);
+      const a = document.createElement("div"); a.className = "amt"; a.textContent = "Normal saline";
+      out.append(v, a);
+      if(r.capped){ const f = document.createElement("span"); f.className = "flag"; f.textContent = "Capped at max"; out.append(f); }
+    } else if(r.state === "drip"){
+      const v = document.createElement("div"); v.className = "vol";
+      v.append(document.createTextNode(fmt(r.mLmin * 60)));
+      const sm = document.createElement("small"); sm.textContent = "gtt/min"; v.append(sm);
+      const a = document.createElement("div"); a.className = "amt"; a.textContent = `${fmt(r.mLmin * 60)} mL/hr · 60 gtt set`;
+      out.append(v, a);
+    } else {
+      const v = document.createElement("div"); v.className = "vol";
+      v.append(document.createTextNode(fmt(r.mL)));
+      const sm = document.createElement("small"); sm.textContent = r.tab ? (r.mL === 1 ? " tab" : " tabs") : "mL"; v.append(sm);
+      const a = document.createElement("div"); a.className = "amt"; a.textContent = `${fmt(r.amt)} ${r.unit}`;
+      out.append(v, a);
+      if(r.capped){ const f = document.createElement("span"); f.className = "flag"; f.textContent = "Capped at max"; out.append(f); }
+    }
+    const edit = document.createElement("button");
+    edit.type = "button"; edit.className = "edit-btn"; edit.textContent = "Edit"; edit.setAttribute("aria-label", "Edit " + (m.name || "medication"));
+    edit.addEventListener("click", () => openEditor(m));
+    li.append(stripe, main, out, edit);
+    return li;
+  }
+
+  // ---- Editor ----
+  function buildSwatches(){
+    $("fInd").replaceChildren(...INDICATIONS.map(([k,label]) => {
+      const b = document.createElement("button"); b.type = "button"; b.dataset.k = k; b.textContent = label;
+      b.addEventListener("click", () => { if(!editing) return; const set = new Set(editing.ind||[]); set.has(k) ? set.delete(k) : set.add(k); editing.ind = [...set]; syncEditor(); });
+      return b;
+    }));
+    $("fAge").addEventListener("click", e => { const b = e.target.closest("button"); if(b && editing){ editing.age = b.dataset.a; syncEditor(); } });
+  }
+  function openEditor(m, preset){
+    lastFocus = document.activeElement;
+    const isNew = !m;
+    editing = m ? {...m, ind:[...(m.ind||[])]} : {id:uid(), name:"", cls:"other", ind:[], concAmt:"", concUnit:"mg", doseMode:"kg", doseAmt:"", doseUnit:"mg", maxAmt:"", note:"", order:(meds.length ? Math.max(...meds.map(x=>x.order??0))+1 : 0)};
+    if(preset) Object.assign(editing, preset);
+    editing._new = isNew;
+    editing.age = editing.age || "adult";
+    $("sheetTitle").textContent = isNew ? "Add medication or procedure" : "Edit medication";
+    $("fName").value = editing.name || "";
+    $("fConc").value = editing.concAmt ?? "";
+    $("fConcU").value = editing.concUnit || "mg";
+    $("fDose").value = editing.doseAmt ?? "";
+    $("fDoseU").value = editing.doseUnit || "mg";
+    $("fMax").value = editing.maxAmt ?? "";
+    $("fNote").value = editing.note || "";
+    editing.form = editing.form || "inj";
+    $("fOut").value = editing.out || "";
+    $("fErr").textContent = "";
+    $("fDel").hidden = isNew;
+    $("fDel").textContent = "Delete";
+    $("fDel").dataset.armed = "";
+    syncEditor();
+    $("sheetBg").classList.add("open");
+    setTimeout(() => $("fName").focus(), 30);
+  }
+  function syncEditor(){
+    const form = editing.form || "inj";
+    [...$("fForm").children].forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === form)));
+    $("fOutWrap").hidden = form !== "info";
+    $("fConcWrap").hidden = form === "info" || form === "fluid";
+    $("fModeWrap").hidden = form === "info";
+    $("fDoseWrap").hidden = form === "info";
+    $("fConcLbl").textContent = form === "tab" ? "Strength per tablet" : "Concentration you stock (per mL)";
+    $("fDoseU").hidden = form === "fluid";
+    $("fDoseML").hidden = form !== "fluid";
+    [...$("fMode").children].forEach(b => { b.hidden = b.dataset.m === "drip" && form !== "inj"; });
+    if(form !== "inj" && editing.doseMode === "drip") editing.doseMode = "fixed";
+    [...$("fAge").children].forEach(b => b.setAttribute("aria-pressed", String(b.dataset.a === editing.age)));
+    [...$("fMode").children].forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === editing.doseMode)));
+    $("fDoseLbl").textContent = editing.doseMode === "kg" ? "Dose per kg" : editing.doseMode === "drip" ? "Dose per minute" : "Fixed dose";
+    [...$("fInd").children].forEach(b => b.setAttribute("aria-pressed", String((editing.ind||[]).includes(b.dataset.k))));
+    $("fMaxWrap").hidden = editing.doseMode !== "kg";
+    $("fMaxU").textContent = form === "fluid" ? "mL" : $("fDoseU").value;
+    if(form === "info") $("fMaxWrap").hidden = true;
+  }
+  function closeEditor(){
+    $("sheetBg").classList.remove("open");
+    editing = null;
+    if(lastFocus && lastFocus.isConnected) lastFocus.focus();
+  }
+  $("fMode").addEventListener("click", e => { const b = e.target.closest("button"); if(b){ editing.doseMode = b.dataset.m; syncEditor(); } });
+  $("fDoseU").addEventListener("change", syncEditor);
+  $("fForm").addEventListener("click", e => { const b = e.target.closest("button"); if(b && editing){ editing.form = b.dataset.v; syncEditor(); } });
+  $("fCancel").addEventListener("click", closeEditor);
+  $("sheetBg").addEventListener("click", e => { if(e.target === $("sheetBg")) closeEditor(); });
+  document.addEventListener("keydown", e => { if(e.key === "Escape" && editing) closeEditor(); if(e.key === "Escape" && $("installBg").classList.contains("open")) closeInstall(); });
+
+  $("fSave").addEventListener("click", async () => {
+    const name = $("fName").value.trim();
+    const form = editing.form || "inj";
+    const concAmt = (form === "info" || form === "fluid") ? "" : parseFloat($("fConc").value);
+    const doseRaw = $("fDose").value.trim();
+    const doseAmt = doseRaw === "" ? "" : parseFloat(doseRaw);
+    const maxRaw = $("fMax").value.trim();
+    const maxAmt = maxRaw === "" ? "" : parseFloat(maxRaw);
+    if(!name){ $("fErr").textContent = "Enter a name."; return; }
+    if(form !== "info" && form !== "fluid" && !(concAmt > 0)){ $("fErr").textContent = "Enter the concentration you stock, greater than zero."; return; }
+    if(doseAmt !== "" && !(doseAmt > 0)){ $("fErr").textContent = "Dose must be greater than zero, or leave it blank."; return; }
+    if(maxAmt !== "" && !(maxAmt > 0)){ $("fErr").textContent = "Max dose must be greater than zero, or leave it blank."; return; }
+    if((form === "inj" || form === "tab") && ($("fDoseU").value === "mEq") !== ($("fConcU").value === "mEq")){ $("fErr").textContent = "Use mEq for both the dose and the concentration, or for neither."; return; }
+    const med = {
+      id:editing.id, name, cls:editing.cls, age:editing.age, ind:editing.ind||[], pos:editing.pos||{}, form, out: form === "info" ? $("fOut").value.trim() : "",
+      concAmt, concUnit:$("fConcU").value,
+      doseMode: form === "info" ? "fixed" : editing.doseMode, doseAmt: form === "info" ? "" : doseAmt, doseUnit: form === "fluid" ? "mL" : $("fDoseU").value,
+      maxAmt: editing.doseMode === "kg" ? maxAmt : "", note:$("fNote").value.trim(), order:editing.order ?? 0
+    };
+    if(editing.builtin){
+      med.builtin = true;
+      med.userConc = !!editing.userConc || String(med.concAmt) !== String(editing.concAmt ?? "") || med.concUnit !== editing.concUnit;
+    }
+    const i = meds.findIndex(x => x.id === med.id);
+    if(i >= 0) meds[i] = med; else meds.push(med);
+    closeEditor(); render();
+    try{ await store.save(med); setStatus(); }
+    catch(err){ setStatus("Couldn’t save that change. Check your connection and try again."); }
+  });
+
+  $("fDel").addEventListener("click", async () => {
+    const btn = $("fDel");
+    if(!btn.dataset.armed){ btn.dataset.armed = "1"; btn.textContent = "Tap again to delete"; return; }
+    const id = editing.id;
+    if(editing.builtin && !state.deleted.includes(id)) state.deleted.push(id);
+    meds = meds.filter(x => x.id !== id);
+    closeEditor(); render();
+    try{ await store.remove(id); setStatus(); }
+    catch(err){ setStatus("Couldn’t delete that medication. Check your connection and try again."); }
+  });
+
+  // ---- Weight ----
+  $("wt").addEventListener("input", render);
+  document.querySelector(".unit-toggle").addEventListener("click", e => {
+    const b = e.target.closest("button"); if(!b || b.dataset.u === weightUnit) return;
+    const v = parseFloat($("wt").value);
+    if(v > 0){ $("wt").value = fmt(b.dataset.u === "lb" ? v*2.20462 : v/2.20462); }
+    weightUnit = b.dataset.u;
+    document.querySelectorAll(".unit-toggle button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.u === weightUnit)));
+    render();
+  });
+
+  $("ageFilter").addEventListener("click", e => {
+    const b = e.target.closest("button"); if(!b) return;
+    ageFilter = b.dataset.f;
+    [...$("ageFilter").children].forEach(x => x.setAttribute("aria-pressed", String(x.dataset.f === ageFilter)));
+    render();
+  });
+
+  // ---- Empty-state actions ----
+  $("addFirst").addEventListener("click", () => openEditor(null));
+  $("addMed").addEventListener("click", () => openEditor(null));
+  $("loadStarter").addEventListener("click", async () => {
+    state.deleted = [];
+    const have = new Set(meds.map(x => x.id));
+    meds = meds.concat(DEFAULTS.filter(d => !have.has(d.id)).map(d => ({...d, builtin:true})));
+    state.defaultsVersion = DEFAULTS_VERSION;
+    render(); persist(); setStatus();
+  });
+
+  function setStatus(msg){
+    $("status").textContent = msg || "Saved on this device. Works offline.";
+  }
+
+  // ---- Storage (on this device only) ----
+  const state = {defaultsVersion:null, deleted:[]};
+  store = {kind:"local", save: async () => persist(), remove: async () => persist()};
+  function persist(){
+    try{ localStorage.setItem(LS_KEY, JSON.stringify({meds, defaultsVersion:state.defaultsVersion, deleted:state.deleted})); }
+    catch(e){ setStatus("Couldn’t save on this device. Storage may be full or turned off."); throw e; }
+  }
+  function seed(){
+    meds = DEFAULTS.map(d => ({...d, builtin:true}));
+    state.defaultsVersion = DEFAULTS_VERSION; state.deleted = [];
+    persist();
+  }
+  // Replace built-in doses with the new defaults. Keeps the user's own meds,
+  // the concentrations they changed, and the built-ins they deleted.
+  function applyDefaults(){
+    const byId = new Map(meds.map(m => [m.id, m]));
+    const next = [];
+    for(const d of DEFAULTS){
+      if(state.deleted.includes(d.id)) continue;
+      const old = byId.get(d.id);
+      const m = {...d, builtin:true};
+      if(old && old.userConc){ m.concAmt = old.concAmt; m.concUnit = old.concUnit; m.userConc = true; }
+      next.push(m);
+    }
+    const custom = meds.filter(m => !m.builtin);
+    meds = next.concat(custom);
+    state.defaultsVersion = DEFAULTS_VERSION;
+    persist();
+  }
+  function init(){
+    buildSwatches();
+    let saved = null;
+    try{ saved = JSON.parse(localStorage.getItem(LS_KEY) || "null"); }catch(e){ saved = null; }
+    if(saved && Array.isArray(saved.meds)){
+      meds = saved.meds; state.defaultsVersion = saved.defaultsVersion || null; state.deleted = saved.deleted || [];
+      if(state.defaultsVersion !== DEFAULTS_VERSION) $("protoUpdate").hidden = false;
+    } else {
+      seed();
+    }
+    loaded = true;
+    render(); setStatus();
+    $("verLine").textContent = `Dose Box v${APP_VERSION} · ${PROTOCOL_NAME}`;
+    const body = `What happened, or what would you like changed?\n\n\n---\nDose Box v${APP_VERSION} · ${PROTOCOL_NAME}`;
+    $("feedbackLink").href = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent("Dose Box feedback (v" + APP_VERSION + ")")}&body=${encodeURIComponent(body)}`;
+  }
+  $("protoApply").addEventListener("click", () => { applyDefaults(); $("protoUpdate").hidden = true; render(); setStatus("Doses updated to " + PROTOCOL_NAME + "."); });
+  $("protoLater").addEventListener("click", () => { $("protoUpdate").hidden = true; });
+  $("resetDefaults").addEventListener("click", () => {
+    const b = $("resetDefaults");
+    if(!b.dataset.armed){ b.dataset.armed = "1"; b.textContent = "Tap again to erase your changes and reset"; return; }
+    seed(); b.dataset.armed = ""; b.textContent = "Reset to SJ County defaults"; render(); setStatus("Reset to " + PROTOCOL_NAME + " defaults.");
+  });
+
+  // ---- Offline support ----
+  if("serviceWorker" in navigator && location.protocol !== "file:"){
+    navigator.serviceWorker.register("sw.js").then(reg => {
+      const show = w => { if(w && navigator.serviceWorker.controller){ $("appUpdate").hidden = false; $("appReload").onclick = () => w.postMessage("skipWaiting"); } };
+      if(reg.waiting) show(reg.waiting);
+      reg.addEventListener("updatefound", () => {
+        const w = reg.installing;
+        w && w.addEventListener("statechange", () => { if(w.state === "installed") show(w); });
+      });
+      document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") reg.update().catch(()=>{}); });
+    }).catch(()=>{});
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if(!reloaded){ reloaded = true; location.reload(); } });
+  }
+  // ---- Pediatric vitals ----
+  // AHA PALS normal ranges (American Red Cross PALS systematic assessment). Ages in days.
+  const VITALS = [
+    {id:"neo", name:"Neonate", age:"Birth to 28 days", from:0, to:29, hr:"100–205", rr:"35–55", sbp:"67–84", dbp:"35–53", map:"45–60"},
+    {id:"inf", name:"Infant", age:"1 to 12 months", from:29, to:365, hr:"100–180", rr:"30–53", sbp:"72–104", dbp:"37–56", map:"50–62"},
+    {id:"tod", name:"Toddler", age:"1 to 2 years", from:365, to:365*3, hr:"98–140", rr:"22–37", sbp:"86–106", dbp:"42–63", map:"49–62"},
+    {id:"pre", name:"Preschooler", age:"3 to 5 years", from:365*3, to:365*6, hr:"80–120", rr:"20–29", sbp:"89–112", dbp:"46–72", map:"58–69"},
+    {id:"sch", name:"School age", age:"6 to 12 years", from:365*6, to:365*13, hr:"75–118", rr:"18–25", sbp:"97–120", dbp:"57–80", map:"66–79"},
+    {id:"ado", name:"Adolescent", age:"13 to 17 years", from:365*13, to:365*18, hr:"60–100", rr:"12–20", sbp:"110–131", dbp:"64–83", map:"73–84", adult:true}
+  ];
+  let ageUnit = "y";
+  let pickedBand = null;
+  function ageDays(){
+    const v = parseFloat($("ageIn").value);
+    if(!(v >= 0) || $("ageIn").value === "") return null;
+    return ageUnit === "d" ? v : ageUnit === "m" ? v * 30.44 : v * 365.25;
+  }
+  function hypoFor(days, band){
+    if(days == null){
+      return band.id === "neo" ? "< 60" : band.id === "inf" ? "< 70" : band.id === "ado" ? "< 90"
+        : band.id === "sch" ? "< 70 + (2 × age), or < 90 over age 10" : "< 70 + (2 × age)";
+    }
+    if(days < 29) return "< 60";
+    if(days < 365) return "< 70";
+    const yrs = Math.floor(days / 365.25);
+    if(yrs <= 10) return "< " + (70 + 2 * yrs);
+    return "< 90";
+  }
+  function stat(label, val, unit){
+    const d = document.createElement("div");
+    const dt = document.createElement("dt"); dt.textContent = label;
+    const dd = document.createElement("dd"); dd.textContent = val;
+    if(unit){ const sm = document.createElement("small"); sm.textContent = unit; dd.append(sm); }
+    d.append(dt, dd); return d;
+  }
+  function renderVitals(){
+    const days = ageDays();
+    const band = days != null ? (VITALS.find(b => days >= b.from && days < b.to) || (days >= 365*18 ? "over" : null)) : VITALS.find(b => b.id === pickedBand);
+    const res = $("vitalsResult");
+    if(band === "over"){
+      res.hidden = false;
+      res.replaceChildren(Object.assign(document.createElement("p"), {className:"v-note", textContent:"18 or older: use adult vital signs."}));
+    } else if(band){
+      res.hidden = false;
+      const h = document.createElement("h2");
+      h.textContent = days != null ? `${band.name} (${$("ageIn").value} ${ageUnit === "d" ? "days" : ageUnit === "m" ? "months" : "years"})` : `${band.name}, ${band.age.toLowerCase()}`;
+      const dl = document.createElement("dl"); dl.className = "v-grid";
+      dl.append(stat("Heart rate", band.hr, "bpm"), stat("Resp rate", band.rr, "/min"), stat("Systolic BP", band.sbp, "mmHg"), stat("Diastolic BP", band.dbp, "mmHg"), stat("MAP", band.map, "mmHg"));
+      const hy = document.createElement("div"); hy.className = "v-hypo";
+      hy.append("Hypotensive if systolic is ");
+      const hv = hypoFor(days, band); const st = document.createElement("strong"); st.textContent = hv; hy.append(st, hv.includes("age") ? "" : " mmHg");
+      res.replaceChildren(h, dl, hy);
+      if(band.adult){
+        res.append(Object.assign(document.createElement("p"), {className:"v-note", textContent:"13 and older is treated as an adult under SJ County protocols (RPC-01)."}));
+      }
+    } else {
+      res.hidden = true; res.replaceChildren();
+    }
+    const activeId = band && band !== "over" ? band.id : null;
+    $("vitalsList").replaceChildren(...VITALS.map(b => {
+      const li = document.createElement("li");
+      const btn = document.createElement("button"); btn.type = "button"; btn.className = "v-card" + (b.adult ? " adultish" : "");
+      btn.setAttribute("aria-pressed", String(b.id === activeId));
+      const top = document.createElement("div");
+      const n = document.createElement("span"); n.className = "v-name"; n.textContent = b.name;
+      const a = document.createElement("span"); a.className = "v-age"; a.textContent = b.age;
+      top.append(n, a);
+      const row = document.createElement("div"); row.className = "v-row";
+      for(const [k,v] of [["HR",b.hr],["RR",b.rr],["SBP",b.sbp],["Hypo",hypoFor(null,b)]]){
+        const sp = document.createElement("span"); const bb = document.createElement("b"); bb.textContent = k; sp.append(bb, v); row.append(sp);
+      }
+      btn.append(top, row);
+      btn.addEventListener("click", () => {
+        $("ageIn").value = ""; pickedBand = b.id; renderVitals();
+        $("vitalsResult").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start"});
+      });
+      li.append(btn); return li;
+    }));
+  }
+  $("ageIn").addEventListener("input", () => { pickedBand = null; renderVitals(); });
+  $("ageUnit").addEventListener("click", e => {
+    const b = e.target.closest("button"); if(!b) return;
+    ageUnit = b.dataset.u;
+    [...$("ageUnit").children].forEach(x => x.setAttribute("aria-pressed", String(x.dataset.u === ageUnit)));
+    renderVitals();
+  });
+  function showTab(t){
+    document.body.classList.toggle("on-vitals", t === "vitals");
+    $("viewVitals").hidden = t !== "vitals";
+    $("viewDoses").hidden = t !== "doses";
+    [...$("tabs").children].forEach(x => x.setAttribute("aria-selected", String(x.dataset.t === t)));
+    if(t === "vitals") renderVitals();
+  }
+  $("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if(b) showTab(b.dataset.t); });
+
+  // ---- Add to home screen guide ----
+  const INSTALL_KEY = "dosebox-install-seen";
+  const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/.test(ua);
+  const inAppBrowser = /FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|GSA\//.test(ua);
+  let deferredPrompt = null;
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; $("installNow").hidden = false; });
+  window.addEventListener("appinstalled", () => { closeInstall(); $("showInstall").hidden = true; });
+  function openInstall(){
+    $("stepsIos").hidden = !(isIOS && !inAppBrowser);
+    $("stepsAndroid").hidden = !(isAndroid && !inAppBrowser);
+    $("stepsInApp").hidden = !inAppBrowser;
+    $("stepsDesktop").hidden = isIOS || isAndroid;
+    $("installUrl").textContent = location.href.split("#")[0];
+    $("installNow").hidden = !deferredPrompt;
+    $("installBg").classList.add("open");
+    setTimeout(() => $("installDone").focus(), 30);
+  }
+  function closeInstall(){
+    $("installBg").classList.remove("open");
+    try{ localStorage.setItem(INSTALL_KEY, "1"); }catch(e){}
+  }
+  $("installDone").addEventListener("click", closeInstall);
+  $("installBg").addEventListener("click", e => { if(e.target === $("installBg")) closeInstall(); });
+  $("installNow").addEventListener("click", async () => {
+    if(!deferredPrompt) return;
+    deferredPrompt.prompt();
+    try{ await deferredPrompt.userChoice; }catch(e){}
+    deferredPrompt = null; $("installNow").hidden = true; closeInstall();
+  });
+  $("showInstall").addEventListener("click", openInstall);
+  if(!isStandalone()){
+    $("showInstall").hidden = false;
+    let seen = false; try{ seen = localStorage.getItem(INSTALL_KEY) === "1"; }catch(e){}
+    if(!seen && (isIOS || isAndroid)) setTimeout(openInstall, 400);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
