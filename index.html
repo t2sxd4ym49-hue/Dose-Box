@@ -75,7 +75,7 @@ button,a,input,select{touch-action:manipulation;-webkit-tap-highlight-color:tran
 .tabs button{padding:8px 14px;white-space:nowrap}
 .age-row .wt-field{display:inline-flex}
 .tabs button[aria-selected="true"]{background:var(--ink);color:var(--surface)}
-body.on-vitals .doses-only{display:none}
+body.on-tool .doses-only{display:none}
 .vitals{margin-top:18px}
 .age-pick label{display:block;font-weight:600;color:var(--muted);font-size:14px;margin-bottom:6px}
 .age-pick .unit-toggle button{padding:0 10px}
@@ -115,6 +115,44 @@ body.on-vitals .doses-only{display:none}
 .install-steps .ico{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 6px;font-size:14px}
 .install-warn{background:var(--warn-bg);color:var(--warn-ink);border-radius:8px;padding:10px 12px;margin:0 0 14px;font-weight:600}
 .install .sheet-actions{justify-content:flex-end}
+.menu-btn{justify-self:end;width:46px;height:42px;border:1px solid var(--line);border-radius:10px;background:var(--surface);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;cursor:pointer;flex:0 0 auto}
+.menu-btn span{display:block;width:20px;height:2.5px;border-radius:2px;background:var(--ink)}
+.drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:30}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(84vw,340px);background:var(--surface);z-index:31;transform:translateX(100%);visibility:hidden;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:-8px 0 24px rgba(0,0,0,.18)}
+.drawer.open{transform:none;visibility:visible}
+@media (prefers-reduced-motion:no-preference){.drawer{transition:transform .22s ease,visibility 0s linear .22s}.drawer.open{transition:transform .22s ease}}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line);font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:24px;font-weight:700}
+.drawer-x{border:0;background:transparent;font-size:22px;width:44px;height:44px;cursor:pointer;color:var(--ink)}
+.drawer-list{list-style:none;margin:0;padding:8px;flex:1;overflow:auto}
+.drawer-list button{width:100%;text-align:left;border:0;background:transparent;border-radius:10px;padding:14px 12px;display:flex;flex-direction:column;gap:2px;cursor:pointer;color:var(--ink);border-left:5px solid transparent}
+.drawer-list button b{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:24px;font-weight:700}
+.drawer-list button small{color:var(--muted);font-size:14px}
+.drawer-list button[aria-current="page"]{background:var(--bg);border-left-color:var(--accent)}
+.drawer-foot{display:flex;justify-content:space-between;gap:10px;padding:12px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.drawer-foot a{color:inherit}
+.tool{margin-top:16px}
+.tool-seg{display:flex;width:100%}
+.tool-seg button{flex:1}
+.tool-seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.tool-note{margin:0 0 12px;color:var(--muted)}
+.score-card{display:flex;align-items:center;gap:16px;margin:14px 0;background:var(--surface);border:2px solid var(--ink);border-radius:12px;padding:12px 16px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 76px);z-index:3}
+.score-num{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:56px;font-weight:700;line-height:1;min-width:64px;text-align:center}
+.score-parts{font-weight:700;font-size:17px}
+.score-sev{font-size:15px;color:var(--muted);margin-top:2px}
+.score-card.alert{border-color:var(--accent)}
+.score-card.alert .score-num,.score-card.alert .score-sev{color:var(--accent)}
+.score-card.alert .score-sev{font-weight:700}
+.q{margin-top:18px}
+.q h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:22px;margin:0}
+.q .hint{margin:2px 0 8px;font-size:14px;color:var(--muted)}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;color:var(--ink);font-size:16px;min-height:48px}
+.opt .pts{flex:0 0 34px;height:34px;border-radius:8px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:22px;font-weight:700}
+.opt .sub{display:block;font-size:13px;color:var(--muted)}
+.opt[aria-pressed="true"]{border:2px solid var(--ink);padding:9px 11px}
+.opt[aria-pressed="true"] .pts{background:var(--ink);color:var(--surface)}
+.race-side{margin-top:6px}
+.race-side .lbl{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:6px}
 .ind-empty{list-style:none;color:var(--muted);font-size:15px;padding:6px 0}
 .ind-meds .sec{margin:6px 0 0;font-size:20px}
 .ind-meds .sec:first-child{margin-top:0}
@@ -164,8 +202,10 @@ body.on-vitals .doses-only{display:none}
 @media (max-width:560px){
   .weight-inner{padding:10px 12px;gap:8px;display:grid;grid-template-columns:1fr auto;align-items:center}
   .weight h1{font-size:22px}
-  .tabs{justify-self:end}
-  .tabs button{padding:6px 10px;font-size:15px}
+  .menu-btn{width:44px;height:40px}
+  .score-card{top:calc(env(safe-area-inset-top,0px) + 62px)}
+  .score-num{font-size:48px}
+  .tool-seg button{padding:9px 4px;font-size:14px}
   .wt-field.doses-only{min-width:0}
   .wt-field.doses-only input{width:100%;min-width:0;font-size:26px;padding:4px 10px}
   .filter{justify-self:end}
@@ -219,8 +259,8 @@ body.on-vitals .doses-only{display:none}
 
 <header class="weight">
   <div class="weight-inner">
-    <h1>Dose Box</h1>
-    <div class="seg tabs" id="tabs" role="tablist" aria-label="Section"><button type="button" role="tab" data-t="doses" aria-selected="true">Doses</button><button type="button" role="tab" data-t="vitals" aria-selected="false">Peds vitals</button></div>
+    <h1><span id="secTitle">Dose Box</span></h1>
+    <button type="button" class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><span></span><span></span><span></span></button>
     <div class="wt-field doses-only">
       <input id="wt" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0" aria-label="Patient weight">
       <div class="unit-toggle" role="group" aria-label="Weight unit">
@@ -233,6 +273,17 @@ body.on-vitals .doses-only{display:none}
   </div>
 </header>
 
+<div class="drawer-bg" id="drawerBg" hidden></div>
+<nav class="drawer" id="drawer" aria-label="Menu" aria-hidden="true">
+  <div class="drawer-head"><span>Dose Box</span><button type="button" class="drawer-x" id="drawerClose" aria-label="Close menu">✕</button></div>
+  <ul class="drawer-list">
+    <li><button type="button" data-v="doses" aria-current="page"><b>Doses</b><small>Meds by indication</small></button></li>
+    <li><button type="button" data-v="vitals"><b>Pediatric vitals</b><small>Normal ranges by age</small></button></li>
+    <li><button type="button" data-v="gcs"><b>GCS calculator</b><small>Adult, child and infant</small></button></li>
+    <li><button type="button" data-v="race"><b>RACE stroke score</b><small>LVO screen, ANRO-01</small></button></li>
+  </ul>
+  <div class="drawer-foot"><a id="drawerFeedback" href="#">Send feedback</a><span id="drawerVer"></span></div>
+</nav>
 <main class="wrap">
 <section id="viewVitals" class="vitals" hidden>
   <div class="age-pick">
@@ -251,6 +302,26 @@ body.on-vitals .doses-only{display:none}
   <h2 class="v-h">All age groups</h2>
   <ul class="v-list" id="vitalsList"></ul>
   <p class="foot">Normal ranges are the AHA PALS values (American Red Cross PALS assessment guideline). Hypotension cutoffs are the PALS systolic definitions. Rates run higher with fever, pain or crying. San Joaquin County protocols use the length-based tape for treatment decisions, and treat patients 13 and older, or taller than the tape, as adults (RPC-01).</p>
+</section>
+<section id="viewGcs" class="tool" hidden>
+  <div class="seg tool-seg" id="gcsAge" role="group" aria-label="Patient age">
+    <button type="button" data-a="adult" aria-pressed="true">Adult / child 4+</button><button type="button" data-a="tod" aria-pressed="false">Child 1–3</button><button type="button" data-a="inf" aria-pressed="false">Infant &lt;1</button>
+  </div>
+  <div class="score-card" id="gcsCard"><div class="score-num" id="gcsTotal">–</div><div class="score-side"><div class="score-parts" id="gcsParts">Tap one in each section</div><div class="score-sev" id="gcsSev"></div></div></div>
+  <div id="gcsGroups"></div>
+  <div class="actions"><button class="btn" type="button" id="gcsReset">Clear</button></div>
+  <p class="foot">Infant and toddler columns follow SJ County PNRO-03. The adult scale is the standard Glasgow Coma Scale; SJ’s ANRO-04 table leaves out “withdraws from pain,” so it’s included here.</p>
+</section>
+<section id="viewRace" class="tool" hidden>
+  <p class="tool-note">Do a RACE score on every patient with a positive Cincinnati stroke screen (ANRO-01).</p>
+  <div class="score-card" id="raceCard"><div class="score-num" id="raceTotal">–</div><div class="score-side"><div class="score-parts" id="raceParts">Score each item</div><div class="score-sev" id="raceSev"></div></div></div>
+  <div class="race-side">
+    <span class="lbl">Weaker side</span>
+    <div class="seg tool-seg" id="raceSide" role="group" aria-label="Weaker side"><button type="button" data-s="R" aria-pressed="false">Right side weak</button><button type="button" data-s="L" aria-pressed="false">Left side weak</button></div>
+  </div>
+  <div id="raceGroups"></div>
+  <div class="actions"><button class="btn" type="button" id="raceReset">Clear</button></div>
+  <p class="foot">Items and wording from SJ County ANRO-01. Aphasia is scored with right-sided weakness, agnosia with left-sided weakness.</p>
 </section>
 <div id="appUpdate" class="banner" hidden><p>A new version of Dose Box is ready.</p><div class="btns"><button class="btn btn-primary" id="appReload" type="button">Reload</button></div></div>
 <section id="viewDoses">
@@ -350,7 +421,7 @@ body.on-vitals .doses-only{display:none}
   // San Joaquin County EMS Policy 5700, ALS Treatment Protocols v1.9.2.1 (effective May 1, 2026), adult
   const S = (name,cls,concAmt,concUnit,doseMode,doseAmt,doseUnit,maxAmt,note) => ({name,cls,concAmt,concUnit,doseMode,doseAmt,doseUnit,maxAmt,note});
   // ===== App settings — edit these =====
-  const APP_VERSION = "1.1.0";            // bump with every release (also in sw.js)
+  const APP_VERSION = "1.2.0";            // bump with every release (also in sw.js)
   const DEFAULTS_VERSION = "sjc-5700-1.9.2.1-r1";  // bump when you change DEFAULTS below
   const PROTOCOL_NAME = "SJ County EMS Policy 5700 v1.9.2.1";
   const FEEDBACK_EMAIL = "bjpskis@gmail.com"; // where "Send feedback" emails go
@@ -813,8 +884,9 @@ body.on-vitals .doses-only{display:none}
     loaded = true;
     render(); setStatus();
     $("verLine").textContent = `Dose Box v${APP_VERSION} · ${PROTOCOL_NAME}`;
+    $("drawerVer").textContent = "v" + APP_VERSION;
     const body = `What happened, or what would you like changed?\n\n\n---\nDose Box v${APP_VERSION} · ${PROTOCOL_NAME}`;
-    $("feedbackLink").href = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent("Dose Box feedback (v" + APP_VERSION + ")")}&body=${encodeURIComponent(body)}`;
+    $("drawerFeedback").href = $("feedbackLink").href = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent("Dose Box feedback (v" + APP_VERSION + ")")}&body=${encodeURIComponent(body)}`;
   }
   $("protoApply").addEventListener("click", () => { applyDefaults(); $("protoUpdate").hidden = true; render(); setStatus("Doses updated to " + PROTOCOL_NAME + "."); });
   $("protoLater").addEventListener("click", () => { $("protoUpdate").hidden = true; });
@@ -924,14 +996,124 @@ body.on-vitals .doses-only{display:none}
     [...$("ageUnit").children].forEach(x => x.setAttribute("aria-pressed", String(x.dataset.u === ageUnit)));
     renderVitals();
   });
+  // ---- Sections + menu ----
+  const SECTIONS = {doses:["viewDoses","Dose Box"], vitals:["viewVitals","Pediatric vitals"], gcs:["viewGcs","GCS"], race:["viewRace","RACE score"]};
   function showTab(t){
-    document.body.classList.toggle("on-vitals", t === "vitals");
-    $("viewVitals").hidden = t !== "vitals";
-    $("viewDoses").hidden = t !== "doses";
-    [...$("tabs").children].forEach(x => x.setAttribute("aria-selected", String(x.dataset.t === t)));
+    document.body.classList.toggle("on-tool", t !== "doses");
+    for(const [k,[id]] of Object.entries(SECTIONS)) $(id).hidden = k !== t;
+    $("secTitle").textContent = SECTIONS[t][1];
+    document.querySelectorAll(".drawer-list button").forEach(b => b.toggleAttribute("aria-current", b.dataset.v === t));
+    document.querySelectorAll(".drawer-list button[aria-current]").forEach(b => b.setAttribute("aria-current","page"));
     if(t === "vitals") renderVitals();
+    if(t === "gcs") renderGcs();
+    if(t === "race") renderRace();
+    window.scrollTo(0,0);
   }
-  $("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if(b) showTab(b.dataset.t); });
+  function openDrawer(){
+    $("drawerBg").hidden = false; $("drawer").classList.add("open"); $("drawer").setAttribute("aria-hidden","false");
+    $("menuBtn").setAttribute("aria-expanded","true");
+    setTimeout(() => (document.querySelector(".drawer-list button[aria-current]") || $("drawerClose")).focus(), 60);
+  }
+  function closeDrawer(){
+    $("drawer").classList.remove("open"); $("drawer").setAttribute("aria-hidden","true"); $("drawerBg").hidden = true;
+    $("menuBtn").setAttribute("aria-expanded","false");
+  }
+  $("menuBtn").addEventListener("click", openDrawer);
+  $("drawerClose").addEventListener("click", () => { closeDrawer(); $("menuBtn").focus(); });
+  $("drawerBg").addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", e => { if(e.key === "Escape" && $("drawer").classList.contains("open")){ closeDrawer(); $("menuBtn").focus(); } });
+  document.querySelectorAll(".drawer-list button").forEach(b => b.addEventListener("click", () => { showTab(b.dataset.v); closeDrawer(); }));
+  // swipe right to close
+  (() => { let x0 = null; const d = $("drawer");
+    d.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, {passive:true});
+    d.addEventListener("touchend", e => { if(x0 != null && e.changedTouches[0].clientX - x0 > 60) closeDrawer(); x0 = null; }, {passive:true});
+  })();
+
+  // ---- Shared scoring UI ----
+  function optionGroup(title, hint, options, value, onPick){
+    const wrap = document.createElement("div"); wrap.className = "q";
+    const h = document.createElement("h3"); h.textContent = title; wrap.append(h);
+    if(hint){ const p = document.createElement("p"); p.className = "hint"; p.textContent = hint; wrap.append(p); }
+    const box = document.createElement("div"); box.className = "opts"; box.setAttribute("role","group"); box.setAttribute("aria-label", title);
+    for(const o of options){
+      const b = document.createElement("button"); b.type = "button"; b.className = "opt";
+      b.setAttribute("aria-pressed", String(value === o.pts));
+      const pts = document.createElement("span"); pts.className = "pts"; pts.textContent = o.pts;
+      const txt = document.createElement("span"); txt.textContent = o.label;
+      if(o.sub){ const sb = document.createElement("span"); sb.className = "sub"; sb.textContent = o.sub; txt.append(sb); }
+      b.append(pts, txt);
+      b.addEventListener("click", () => onPick(value === o.pts ? null : o.pts));
+      box.append(b);
+    }
+    wrap.append(box); return wrap;
+  }
+
+  // ---- GCS ----
+  const GCS = {
+    adult: {
+      E:["Spontaneous","To voice","To pain","None"],
+      V:["Oriented","Confused","Inappropriate words","Incomprehensible sounds","None"],
+      M:["Obeys commands","Localizes pain","Withdraws from pain","Abnormal flexion (decorticate)","Abnormal extension (decerebrate)","None"]
+    },
+    tod: {
+      E:["Spontaneous","To speech","To pain","None"],
+      V:["Speaks and social","Disoriented, consolable","Inappropriate words, inconsolable","Incomprehensible speech, agitated","None"],
+      M:["Moves spontaneously","Moves purposefully","Withdraws to pain","Abnormal flexion","Abnormal extension","None"]
+    },
+    inf: {
+      E:["Spontaneous","To speech","To pain","None"],
+      V:["Coos and babbles","Irritable cries","Cries to pain","Moans to pain","None"],
+      M:["Moves spontaneously","Moves purposefully","Withdraws to pain","Abnormal flexion","Abnormal extension","None"]
+    }
+  };
+  const gcs = {age:"adult", E:null, V:null, M:null};
+  function renderGcs(){
+    [...$("gcsAge").children].forEach(b => b.setAttribute("aria-pressed", String(b.dataset.a === gcs.age)));
+    const set = GCS[gcs.age];
+    const mk = (key, title) => optionGroup(title, null, set[key].map((l,i) => ({pts:set[key].length - i, label:l})), gcs[key], v => { gcs[key] = v; renderGcs(); });
+    $("gcsGroups").replaceChildren(mk("E","Eyes"), mk("V","Verbal"), mk("M","Motor"));
+    const done = gcs.E != null && gcs.V != null && gcs.M != null;
+    const sum = (gcs.E||0) + (gcs.V||0) + (gcs.M||0);
+    $("gcsTotal").textContent = (gcs.E != null || gcs.V != null || gcs.M != null) ? sum : "–";
+    $("gcsParts").textContent = `E${gcs.E ?? "–"} V${gcs.V ?? "–"} M${gcs.M ?? "–"}`;
+    $("gcsSev").textContent = !done ? "Tap one in each section" : sum <= 8 ? "Severe (8 or less)" : sum <= 12 ? "Moderate (9–12)" : "Mild (13–15)";
+    $("gcsCard").classList.toggle("alert", done && sum <= 8);
+  }
+  $("gcsAge").addEventListener("click", e => { const b = e.target.closest("button"); if(b){ gcs.age = b.dataset.a; renderGcs(); } });
+  $("gcsReset").addEventListener("click", () => { gcs.E = gcs.V = gcs.M = null; renderGcs(); });
+
+  // ---- RACE (SJ County ANRO-01) ----
+  const RACE_ITEMS = [
+    {k:"face", title:"Facial palsy", hint:"Ask the patient to show their teeth.", opts:[
+      {pts:0,label:"Absent",sub:"Symmetrical movement"},{pts:1,label:"Mild",sub:"Slightly asymmetrical"},{pts:2,label:"Moderate / severe",sub:"Completely asymmetrical"}]},
+    {k:"arm", title:"Arm motor", hint:"Extend the arm 90° if sitting, 45° if supine.", opts:[
+      {pts:0,label:"Normal / mild",sub:"Holds up more than 10 seconds"},{pts:1,label:"Moderate",sub:"Holds up less than 10 seconds"},{pts:2,label:"Severe",sub:"Can’t raise against gravity"}]},
+    {k:"leg", title:"Leg motor", hint:"Extend the leg 30° if supine.", opts:[
+      {pts:0,label:"Normal / mild",sub:"Holds up more than 10 seconds"},{pts:1,label:"Moderate",sub:"Holds up less than 10 seconds"},{pts:2,label:"Severe",sub:"Can’t raise against gravity"}]},
+    {k:"gaze", title:"Head and gaze deviation", hint:"Watch for the eyes and head turning to one side.", opts:[
+      {pts:0,label:"Absent",sub:"Eyes move to both sides"},{pts:1,label:"Present",sub:"Eyes deviate to one side"}]},
+    {k:"aph", side:"R", title:"Aphasia (right-sided weakness)", hint:"Ask: “Close your eyes” and “Make a fist.”", opts:[
+      {pts:0,label:"Normal",sub:"Does both tasks"},{pts:1,label:"Moderate",sub:"Does one task"},{pts:2,label:"Severe",sub:"Does neither task"}]},
+    {k:"agn", side:"L", title:"Agnosia (left-sided weakness)", hint:"Ask: “Whose arm is this?” Can they lift both arms and clap?", opts:[
+      {pts:0,label:"Normal",sub:"Recognizes arm and impairment"},{pts:1,label:"Moderate",sub:"Doesn’t recognize arm or impairment"},{pts:2,label:"Severe",sub:"Doesn’t recognize arm and impairment"}]}
+  ];
+  const race = {side:null, face:null, arm:null, leg:null, gaze:null, aph:null, agn:null};
+  function renderRace(){
+    [...$("raceSide").children].forEach(b => b.setAttribute("aria-pressed", String(b.dataset.s === race.side)));
+    const items = RACE_ITEMS.filter(it => !it.side || it.side === race.side);
+    $("raceGroups").replaceChildren(...items.map(it => optionGroup(it.title, it.hint, it.opts, race[it.k], v => { race[it.k] = v; renderRace(); })));
+    const scored = items.filter(it => race[it.k] != null);
+    const total = scored.reduce((a,it) => a + race[it.k], 0);
+    const complete = race.side && scored.length === items.length;
+    $("raceTotal").textContent = scored.length ? total : "–";
+    $("raceParts").textContent = !race.side ? "Pick the weaker side" : `${scored.length} of ${items.length} scored · max 9`;
+    const high = total > 5;
+    $("raceSev").textContent = high ? "Above 5: transport now, notify PSC (ANRO-01)" : complete ? "5 or below: follow CPSS and last-known-well criteria (ANRO-01)" : "";
+    $("raceCard").classList.toggle("alert", high);
+  }
+  $("raceSide").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; race.side = b.dataset.s; if(race.side === "R") race.agn = null; else race.aph = null; renderRace(); });
+  $("raceReset").addEventListener("click", () => { for(const k of Object.keys(race)) race[k] = null; renderRace(); });
+
 
   // ---- Add to home screen guide ----
   const INSTALL_KEY = "dosebox-install-seen";
