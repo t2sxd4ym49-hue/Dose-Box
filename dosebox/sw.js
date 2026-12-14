@@ -1,6 +1,6 @@
 // Dose Box service worker: keeps the app working with no signal.
 // Bump VERSION with every release (match APP_VERSION in index.html).
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const CACHE = "dosebox-" + VERSION;
 const FILES = [
   "./",

@@ -46,9 +46,16 @@ concentrations, their custom meds, and anything they deleted.
 
 ## Feedback
 
-Set `FEEDBACK_URL` near the top of the script in `index.html` to your email
-(`mailto:you@example.com?subject=Dose%20Box%20feedback`) or a Google Form
-link. It powers the "Send feedback" link at the bottom of the app.
+"Send feedback" at the bottom of the app opens an email to the address in
+`FEEDBACK_EMAIL` near the top of the script in `index.html`, with the app
+version filled in.
+
+## First visit
+
+On a phone that hasn't installed the app yet, Dose Box shows a one-time
+"Add to your home screen" guide with the steps for that phone (iPhone, Android,
+or a note to open the link in Safari/Chrome when it was opened inside another
+app). "Add to home screen" at the bottom of the app shows it again.
 
 ## Where data lives
 

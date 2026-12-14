@@ -45,6 +45,8 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:17px;line-height:1.4}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
 button,input,select{font:inherit;color:inherit}
+[hidden]{display:none !important}
+button,a,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 
 .wrap{max-width:720px;margin:0 auto;padding:0 16px 40px}
@@ -105,6 +107,14 @@ body.on-vitals .doses-only{display:none}
 .meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin-top:8px}
 .meta a{color:inherit}
 .linkbtn{background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}
+.install{text-align:left}
+.install-icon{display:block;border-radius:12px;margin-bottom:10px}
+.install-why{margin:0 0 12px;color:var(--muted)}
+.install-steps{margin:0 0 14px;padding-left:22px;font-size:17px;line-height:1.45}
+.install-steps li{margin-bottom:6px}
+.install-steps .ico{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 6px;font-size:14px}
+.install-warn{background:var(--warn-bg);color:var(--warn-ink);border-radius:8px;padding:10px 12px;margin:0 0 14px;font-weight:600}
+.install .sheet-actions{justify-content:flex-end}
 .ind-empty{list-style:none;color:var(--muted);font-size:15px;padding:6px 0}
 .ind-meds .sec{margin:6px 0 0;font-size:20px}
 .ind-meds .sec:first-child{margin-top:0}
@@ -117,7 +127,9 @@ body.on-vitals .doses-only{display:none}
 .ind-meds{list-style:none;margin:8px 0 6px;padding:0 0 0 12px;display:flex;flex-direction:column;gap:8px;border-left:3px solid var(--line)}
 .swatches button::before{display:none}
 .med{display:grid;grid-template-columns:10px 1fr auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.stripe{background:var(--cls)}
+.stripe{background:var(--cls);grid-column:1;grid-row:1 / span 2}
+.med-main{grid-column:2;grid-row:1}
+.med-dose{grid-column:3;grid-row:1 / span 2}
 .med-main{padding:12px 14px;min-width:0}
 .med-name{font-weight:700;font-size:19px;margin:0}
 .med-conc{color:var(--muted);font-size:14px;margin:2px 0 0}
@@ -128,7 +140,7 @@ body.on-vitals .doses-only{display:none}
 .amt{font-size:14px;color:var(--muted);margin-top:4px}
 .flag{display:inline-block;margin-top:6px;font-size:12px;font-weight:600;background:var(--warn-bg);color:var(--warn-ink);padding:2px 6px;border-radius:4px}
 .needs{font-size:14px;color:var(--muted);max-width:150px}
-.edit-btn{grid-column:1/-1;border:0;border-top:1px solid var(--line);background:transparent;padding:8px 14px;text-align:left;font-size:14px;color:var(--muted);cursor:pointer}
+.edit-btn{grid-column:2/-1;justify-self:start;border:0;background:transparent;margin:-6px 0 0;padding:4px 14px 10px;font-size:13px;font-weight:600;color:var(--muted);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .edit-btn:hover{color:var(--ink)}
 .med-note{font-size:14px;color:var(--muted);margin:6px 0 0}
 
@@ -149,10 +161,44 @@ body.on-vitals .doses-only{display:none}
 .sheet-bg.open{display:flex}
 .sheet{background:var(--surface);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:14px 14px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px))}
 @media (min-width:640px){.sheet-bg{align-items:center}.sheet{border-radius:14px}}
+@media (max-width:560px){
+  .weight-inner{padding:10px 12px;gap:8px;display:grid;grid-template-columns:1fr auto;align-items:center}
+  .weight h1{font-size:22px}
+  .tabs{justify-self:end}
+  .tabs button{padding:6px 10px;font-size:15px}
+  .wt-field.doses-only{min-width:0}
+  .wt-field.doses-only input{width:100%;min-width:0;font-size:26px;padding:4px 10px}
+  .filter{justify-self:end}
+  .conv{grid-column:1/-1}
+  .unit-toggle button{padding:0 10px}
+  .filter button{padding:6px 10px;font-size:15px}
+  .conv{margin:0;font-size:13px}
+  .wrap{padding:0 12px 32px}
+  .list{margin-top:12px;gap:8px}
+  .ind-head{gap:6px}
+  .ind-btn{font-size:24px;padding:12px 14px;gap:8px}
+  .ind-btn .count{font-size:12px}
+  .ind-add{flex-basis:52px;font-size:28px}
+  .ind-meds{padding-left:8px}
+  .med{grid-template-columns:8px 1fr auto}
+  .med-main{padding:10px 10px 8px 12px}
+  .edit-btn{padding:2px 12px 9px}
+  .med-name{font-size:17px;line-height:1.25}
+  .med-conc,.med-note{font-size:13px}
+  .med-dose{min-width:96px;padding:8px 12px 8px 4px}
+  .vol{font-size:28px}
+  .sheet{padding:16px 14px calc(16px + env(safe-area-inset-bottom,0px))}
+  .sheet h2{font-size:22px;margin-bottom:10px}
+  .f{margin-bottom:10px}
+  .seg button{padding:9px 6px;font-size:15px}
+  .v-grid{grid-template-columns:1fr 1fr}
+  .v-grid dd{font-size:26px}
+}
+
 .sheet h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:26px;margin:0 0 14px}
 .f{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
 .f label,.f .lbl{font-size:14px;font-weight:600;color:var(--muted)}
-.f input,.f select{background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%}
+.f input,.f select{font-size:16px;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%}
 .row{display:flex;gap:8px}
 .row > *{flex:1}
 .row .narrow{flex:0 0 96px}
@@ -230,10 +276,33 @@ body.on-vitals .doses-only{display:none}
   <p class="foot">Built-in doses come from San Joaquin County EMS Policy 5700, ALS Treatment Protocols v1.9.2.1 (effective May 1, 2026). Anything you change is yours.</p>
   <p class="foot" style="border-top:0;margin-top:0;padding-top:0">Doses come from what you enter here. Check every dose and concentration against your agency’s protocols, your stock and medical direction before giving anything.</p>
   <p class="status" id="status">Loading your drug box…</p>
-  <div class="meta"><span id="verLine"></span><a id="feedbackLink" href="#">Send feedback</a><button type="button" class="linkbtn" id="resetDefaults">Reset to SJ County defaults</button></div>
+  <div class="meta"><span id="verLine"></span><a id="feedbackLink" href="#">Send feedback</a><button type="button" class="linkbtn" id="showInstall" hidden>Add to home screen</button><button type="button" class="linkbtn" id="resetDefaults">Reset to SJ County defaults</button></div>
 </section>
 </main>
 
+<div class="sheet-bg" id="installBg">
+  <div class="sheet install" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+    <img src="icons/icon-192.png" alt="" width="56" height="56" class="install-icon">
+    <h2 id="installTitle">Add Dose Box to your home screen</h2>
+    <p class="install-why">It opens full screen like an app and works with no signal. Do this once, then open Dose Box from its icon.</p>
+    <ol class="install-steps" id="stepsIos" hidden>
+      <li>Tap the <strong>Share</strong> button <span class="ico" aria-hidden="true">⬆︎</span> (bottom of Safari, or next to the address bar).</li>
+      <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+      <li>Tap <strong>Add</strong>.</li>
+    </ol>
+    <p class="install-warn" id="stepsInApp" hidden>This link opened inside another app. Tap <strong>⋯</strong> or the compass and choose <strong>Open in Safari</strong> (iPhone) or <strong>Open in Chrome</strong> (Android), then come back to this screen.</p>
+    <ol class="install-steps" id="stepsAndroid" hidden>
+      <li>Tap the <strong>⋮</strong> menu at the top right of Chrome.</li>
+      <li>Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
+      <li>Tap <strong>Install</strong>.</li>
+    </ol>
+    <p class="install-why" id="stepsDesktop" hidden>Open this link on your phone to add it to your home screen: <strong id="installUrl"></strong></p>
+    <div class="sheet-actions">
+      <button class="btn btn-primary" id="installNow" type="button" hidden>Install Dose Box</button>
+      <button class="btn" id="installDone" type="button">Got it</button>
+    </div>
+  </div>
+</div>
 <div class="sheet-bg" id="sheetBg">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <h2 id="sheetTitle">Edit medication</h2>
@@ -281,10 +350,10 @@ body.on-vitals .doses-only{display:none}
   // San Joaquin County EMS Policy 5700, ALS Treatment Protocols v1.9.2.1 (effective May 1, 2026), adult
   const S = (name,cls,concAmt,concUnit,doseMode,doseAmt,doseUnit,maxAmt,note) => ({name,cls,concAmt,concUnit,doseMode,doseAmt,doseUnit,maxAmt,note});
   // ===== App settings — edit these =====
-  const APP_VERSION = "1.0.0";            // bump with every release (also in sw.js)
+  const APP_VERSION = "1.1.0";            // bump with every release (also in sw.js)
   const DEFAULTS_VERSION = "sjc-5700-1.9.2.1-r1";  // bump when you change DEFAULTS below
   const PROTOCOL_NAME = "SJ County EMS Policy 5700 v1.9.2.1";
-  const FEEDBACK_URL = "mailto:?subject=Dose%20Box%20feedback%20(v1.0.0)"; // put your email after mailto: or a Google Form link
+  const FEEDBACK_EMAIL = "bjpskis@gmail.com"; // where "Send feedback" emails go
   // =====================================
 
   const DEFAULTS = [
@@ -556,7 +625,7 @@ body.on-vitals .doses-only{display:none}
       if(r.capped){ const f = document.createElement("span"); f.className = "flag"; f.textContent = "Capped at max"; out.append(f); }
     }
     const edit = document.createElement("button");
-    edit.type = "button"; edit.className = "edit-btn"; edit.textContent = "Edit " + (m.name || "medication");
+    edit.type = "button"; edit.className = "edit-btn"; edit.textContent = "Edit"; edit.setAttribute("aria-label", "Edit " + (m.name || "medication"));
     edit.addEventListener("click", () => openEditor(m));
     li.append(stripe, main, out, edit);
     return li;
@@ -626,7 +695,7 @@ body.on-vitals .doses-only{display:none}
   $("fForm").addEventListener("click", e => { const b = e.target.closest("button"); if(b && editing){ editing.form = b.dataset.v; syncEditor(); } });
   $("fCancel").addEventListener("click", closeEditor);
   $("sheetBg").addEventListener("click", e => { if(e.target === $("sheetBg")) closeEditor(); });
-  document.addEventListener("keydown", e => { if(e.key === "Escape" && editing) closeEditor(); });
+  document.addEventListener("keydown", e => { if(e.key === "Escape" && editing) closeEditor(); if(e.key === "Escape" && $("installBg").classList.contains("open")) closeInstall(); });
 
   $("fSave").addEventListener("click", async () => {
     const name = $("fName").value.trim();
@@ -744,8 +813,8 @@ body.on-vitals .doses-only{display:none}
     loaded = true;
     render(); setStatus();
     $("verLine").textContent = `Dose Box v${APP_VERSION} · ${PROTOCOL_NAME}`;
-    $("feedbackLink").href = FEEDBACK_URL;
-    if(/^https?:/.test(FEEDBACK_URL)){ $("feedbackLink").target = "_blank"; $("feedbackLink").rel = "noopener"; }
+    const body = `What happened, or what would you like changed?\n\n\n---\nDose Box v${APP_VERSION} · ${PROTOCOL_NAME}`;
+    $("feedbackLink").href = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent("Dose Box feedback (v" + APP_VERSION + ")")}&body=${encodeURIComponent(body)}`;
   }
   $("protoApply").addEventListener("click", () => { applyDefaults(); $("protoUpdate").hidden = true; render(); setStatus("Doses updated to " + PROTOCOL_NAME + "."); });
   $("protoLater").addEventListener("click", () => { $("protoUpdate").hidden = true; });
@@ -863,6 +932,45 @@ body.on-vitals .doses-only{display:none}
     if(t === "vitals") renderVitals();
   }
   $("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if(b) showTab(b.dataset.t); });
+
+  // ---- Add to home screen guide ----
+  const INSTALL_KEY = "dosebox-install-seen";
+  const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/.test(ua);
+  const inAppBrowser = /FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|GSA\//.test(ua);
+  let deferredPrompt = null;
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; $("installNow").hidden = false; });
+  window.addEventListener("appinstalled", () => { closeInstall(); $("showInstall").hidden = true; });
+  function openInstall(){
+    $("stepsIos").hidden = !(isIOS && !inAppBrowser);
+    $("stepsAndroid").hidden = !(isAndroid && !inAppBrowser);
+    $("stepsInApp").hidden = !inAppBrowser;
+    $("stepsDesktop").hidden = isIOS || isAndroid;
+    $("installUrl").textContent = location.href.split("#")[0];
+    $("installNow").hidden = !deferredPrompt;
+    $("installBg").classList.add("open");
+    setTimeout(() => $("installDone").focus(), 30);
+  }
+  function closeInstall(){
+    $("installBg").classList.remove("open");
+    try{ localStorage.setItem(INSTALL_KEY, "1"); }catch(e){}
+  }
+  $("installDone").addEventListener("click", closeInstall);
+  $("installBg").addEventListener("click", e => { if(e.target === $("installBg")) closeInstall(); });
+  $("installNow").addEventListener("click", async () => {
+    if(!deferredPrompt) return;
+    deferredPrompt.prompt();
+    try{ await deferredPrompt.userChoice; }catch(e){}
+    deferredPrompt = null; $("installNow").hidden = true; closeInstall();
+  });
+  $("showInstall").addEventListener("click", openInstall);
+  if(!isStandalone()){
+    $("showInstall").hidden = false;
+    let seen = false; try{ seen = localStorage.getItem(INSTALL_KEY) === "1"; }catch(e){}
+    if(!seen && (isIOS || isAndroid)) setTimeout(openInstall, 400);
+  }
 
   init();
 })();
